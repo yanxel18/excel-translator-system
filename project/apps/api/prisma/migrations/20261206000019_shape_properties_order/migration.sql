@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-shape-properties-order', 'Improve shape formatting compatibility', 'Translated workbooks preserve the required ordering of shape text settings when shapes use advanced 3D formatting.', '2026-12-05T23:57:00.000Z') ON CONFLICT ("id") DO NOTHING;

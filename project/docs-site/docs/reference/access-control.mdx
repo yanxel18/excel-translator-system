@@ -1,0 +1,70 @@
+---
+title: Access control
+description: Default role capabilities, administrator policy controls, and ownership/Base boundaries.
+---
+
+# Access control
+
+An administrator can configure the capabilities assigned to administrator, moderator, and general-user roles in **System Settings → Access levels**. The table below gives the initial defaults; your deployment may have a saved policy that differs. Capabilities are enforced by the API and reflected in application navigation and actions. Resource ownership and Base boundaries remain enforced when a capability is enabled.
+
+## Default capability matrix
+
+| Capability | Administrator | Moderator | General user | Scope |
+|---|---:|---:|---:|---|
+| Create translation jobs | On | On | On | Create and start workbook jobs |
+| Access translation jobs | On | On | On | Own jobs only: history, preview, download, and delete |
+| View vocabulary | On | On | On | Base sharing setting applies to non-administrators |
+| Create vocabulary groups | On | On | Off | New groups belong to the creator |
+| Edit or delete vocabulary | On | On | Off | Moderators remain limited to eligible groups in their own Base |
+| Manage users and Bases | On | Off | Off | Administrator scope |
+| Configure system settings | On | Off | Off | Includes access policy and authentication/file/email settings |
+| Update own profile | On | On | On | Own account only |
+| Read notices and notifications | On | On | On | Active notices and personal notifications |
+
+The **Share vocabulary across Bases** switch defaults to **On**. If an administrator turns it off, non-administrators can read vocabulary only from their own Base. Moderators never see administrator-owned groups. Administrators can read all groups. Vocabulary editing is additionally constrained by group ownership and Base: administrators can edit all groups, while moderators can edit only non-administrator-owned groups in their own Base.
+
+With sharing off, an account without a Base can see its own groups. An unassigned moderator can edit only their own eligible groups. A translation may use a visible group with matching languages; access is checked again when the job starts and runs.
+
+## Change the policy
+
+The Access levels page follows the application's selected **English**, **Japanese**, or **Chinese** language, including role headings, scope descriptions, sharing controls, checkbox accessible names, loading messages, save confirmation, and conflict recovery. Switching language does not change the stored capability keys or discard unsaved checkbox values. The documentation site itself offers English and Japanese.
+
+1. Sign in as an administrator and open **System Settings → Access levels**.
+2. Review each capability's description in the **Capability and scope** column.
+3. Select or clear the checkbox under **Administrator**, **Moderator**, or **General user**. Toggle **Share vocabulary across Bases** to set non-administrator read scope.
+4. Select **Save access policy**. A status message confirms that the policy was saved and audited.
+
+Checkboxes and the sharing switch are disabled while saving, so a pending response cannot discard a newer edit.
+
+Administrator access to **Manage users and Bases** and **Configure system settings** is required and cannot be disabled. The API also rejects a policy that removes either capability, protecting the path needed to restore access. Policy updates use a version check; simultaneous edits conflict instead of silently overwriting each other.
+
+## Errors and recovery
+
+- **Access policy does not load:** confirm the account is an administrator, then reload the page and check API availability.
+- **“The policy changed in another session” appears:** reload the Access levels panel to fetch the latest version, reapply your edits, and save again.
+- **A policy save is rejected:** keep both required administrator capabilities enabled. Correct the matrix and save again.
+- **A section or action is missing or denied:** check the saved policy for that role. If allowed by policy, confirm the user’s account role and Base. Reauthenticate after a user or policy change.
+- **Vocabulary is missing after disabling sharing:** non-administrators see only the groups allowed by their Base and the moderator ownership rule.
+- **The access-policy table is missing:** the legacy fallback applies default permissions, which can re-enable disabled capabilities and cross-Base sharing. Restrict access and restore the policy schema and saved data from a trusted backup before relying on these restrictions. This is an unresolved security risk.
+- **The policy table exists but its policy row is missing:** protected operations fail. Restore the saved policy from a trusted backup.
+
+```mermaid
+flowchart TD
+  A[Administrator opens Access levels] --> B[Review capability descriptions and defaults]
+  B --> C[Edit role checkboxes or Base sharing switch]
+  C --> D{Administrator system access still enabled?}
+  D -->|No| E[API rejects the change]
+  E --> C
+  D -->|Yes| F[Save access policy]
+  F --> G{Version conflict?}
+  G -->|Yes| H[Reload current policy and reapply changes]
+  H --> B
+  G -->|No| I[API records audited policy version]
+  I --> J[Navigation, actions, and API checks use effective capabilities]
+```
+
+## Verification and boundaries
+
+The defaults preserve the earlier administrator, moderator, and general-user behavior. Administrators' and moderators' workbook history remains owner-scoped even when job access is enabled. Unknown capabilities are denied by policy validation. Browser regressions cover Japanese/Chinese rendering, unsaved edits across language switches, save conflicts, and pending-save controls. The live native administrator page was checked in both languages without changing its saved policy. General-user E2E cases use mocks; a live General-user workflow and every route/persisted-policy combination remain unverified.
+
+On 2026-12-05, the API suite passed 263 tests with seven environment-specific skips. The credential-free browser suite passed all 266 cases; real-login and separately deployed-stack tests were excluded. An earlier application-only coverage measurement of loaded compiled JavaScript was 90.25% lines, 76.27% branches, and 89.17% functions. It excludes dependencies/generated code and does not measure unloaded source files or frontend coverage. The user confirmed that the translated workbook opened without a repair prompt and shape text wrapped visibly. Complete audits, annotated module screenshots, and the project-wide coverage/release gates remain open in TODO v8/v9/v10. For exact implementation, security risks, and remaining evidence, see `project/docs/ACCESS-CONTROL.md`, `SECURITY-REVIEW.md`, and the v10 tracker.

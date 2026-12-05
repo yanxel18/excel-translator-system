@@ -3,12 +3,18 @@
   "version": "1.0.0",
   "description": "Japanese-to-English XLSX translation application",
   "scripts": {
-    "dev": "docker-compose up",
+    "dev": "node development/run-dev.cjs",
+    "dev:api": "npm --prefix project/apps/api run dev",
+    "dev:web": "npm --prefix project/apps/web run dev -- --host 127.0.0.1 --strictPort",
+    "dev:preview": "node development/preview.cjs",
     "build": "npm --prefix project/apps/api run build && npm --prefix project/apps/web run build",
-    "test": "npx playwright test tests/api.test.ts",
+    "docs:dev": "npm run docs:build && npm --prefix project/docs-site run serve:private",
+    "docs:build": "npm --prefix project/docs-site run build",
+    "docs:typecheck": "npm --prefix project/docs-site run typecheck",
+    "test": "npx playwright test tests/e2e/features/integration/api.test.ts",
     "test:setup": "node test-setup.js",
     "test:playwright": "npx playwright test",
-    "test:frontend": "npx playwright test tests/frontend.test.ts"
+    "test:frontend": "npx playwright test tests/e2e/features/integration/frontend.test.ts"
   },
   "keywords": [
     "excel",

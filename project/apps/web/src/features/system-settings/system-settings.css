@@ -1,8 +1,14 @@
+.system-settings {
+  width: 100%;
+  min-width: 0;
+}
+
 .system-settings-layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: var(--mantine-spacing-lg);
   align-items: start;
+  min-width: 0;
 }
 
 .settings-heading-icon {
@@ -10,7 +16,7 @@
   place-items: center;
   flex: 0 0 48px;
   height: 48px;
-  border: 1px solid var(--visual-border);
+  border: 0;
   border-radius: var(--mantine-radius-md);
   background: var(--visual-surface);
   color: var(--visual-focus);
@@ -49,6 +55,11 @@
 
 .system-settings-nav .settings-nav-item .mantine-Button-section {
   margin: 0;
+  color: inherit;
+}
+
+.system-settings-nav .settings-nav-item .mantine-Button-section svg {
+  color: inherit;
 }
 
 .settings-sort .mantine-Button-inner {
@@ -74,6 +85,7 @@
 
 .system-settings-content {
   min-width: 0;
+  width: 100%;
 }
 
 .settings-page-heading h1 {
@@ -85,7 +97,7 @@
   place-items: center;
   flex: 0 0 32px;
   height: 32px;
-  border: 1px solid var(--visual-border);
+  border: 0;
   border-radius: var(--mantine-radius-sm);
   background: var(--visual-inset);
   color: var(--visual-muted);
@@ -93,7 +105,9 @@
 
 .settings-section-heading > .mantine-Group-root > svg,
 .settings-section-heading > div > .mantine-Group-root > svg,
-.settings-user-detail h2 + svg {
+.settings-user-detail h2 + svg,
+.vocabulary-heading > div > .mantine-Group-root > svg,
+.email-settings-heading h2 svg {
   color: var(--visual-focus);
 }
 
@@ -186,6 +200,20 @@
 .settings-access-row {
   padding: var(--mantine-spacing-md);
   border: 1px solid var(--visual-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--visual-inset);
+}
+
+.settings-access-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--visual-text);
+}
+
+.settings-access-note {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-left: 3px solid var(--mantine-color-blue-6);
   border-radius: var(--mantine-radius-sm);
   background: var(--visual-inset);
 }

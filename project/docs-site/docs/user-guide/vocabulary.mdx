@@ -1,0 +1,62 @@
+---
+title: Manage vocabulary
+description: Create language-pair groups and protected terms for consistent workbook translations.
+---
+
+# Manage vocabulary
+
+Open **System Settings → Vocabulary**. Vocabulary controls the preferred translation of product names and specialist terms. The selected compatible group is optional for each translation job; it does not translate a workbook by itself.
+
+## Who can view or edit
+
+Access follows the effective policy shown in [Access control](../reference/access-control): the capabilities are **View vocabulary**, **Create vocabulary groups**, and **Edit or delete vocabulary**. Under the current defaults, administrators can manage all groups; moderators can manage groups they own and other eligible non-administrator groups in their Base; general users can read groups. Group ownership and Base boundaries still apply if an administrator changes role capabilities. The **Share vocabulary across Bases** setting controls non-administrator visibility; administrators can always see all groups.
+
+## Create a group
+
+1. Select **New group** (or **Create vocabulary group** when the list is empty).
+2. Enter a required **Group name** (up to 100 characters). Add an optional **Description** (up to 1,000 characters).
+3. Select **Source language** and **Target language**. They must be different supported languages. New groups start with Japanese → English selected.
+4. Select **Save group**. The new group becomes selected. Use **Cancel** to close the form without saving.
+
+Use one group for a specific language pair. A group name must be unique for the same owner and language pair; if it conflicts, choose a distinct name or review the existing group.
+
+## Add or edit protected terms
+
+Select a group from **Vocabulary group**. The searchable selector displays the group name. Select **Add term**, enter required **Source term** and **Translation** values (up to 200 characters each), then select **Add term**. To change a term, select **Edit**, update either field, and select **Save term**. The terms table sorts source terms alphabetically.
+
+A group can contain up to 500 terms. A source term can appear only once in a group. A term selected for a matching language pair is protected during translation so the model preserves the specified target value.
+
+## Edit or delete
+
+Select **Edit group** to change the name, description, or language pair, then **Save group**. A group cannot change language pair while a job using that group is processing. Select **Delete** to review the group name and term count before confirming. For a term, select **Remove** and confirm the displayed source-to-translation pair. Deleting is permanent.
+
+## Common errors and recovery
+
+- **No groups for the language pair:** create a group for that exact source and target pair, or continue the translation without protected vocabulary.
+- **Save group is disabled:** enter a non-empty group name and choose two different languages.
+- **A group or term already exists:** use a distinct group name or a source term not already present in that group. The API reports duplicate conflicts.
+- **Cannot edit or delete a group:** confirm your role capability, group owner, and Base. Administrator-owned groups are not editable by moderators; other non-administrator groups are editable by a moderator only in the moderator's Base.
+- **Cannot change the language pair:** finish or cancel the job currently processing with that group, then edit the group.
+- **A term is not preserved during translation:** select the group matching the job's exact source and target languages in **Protected vocabulary** before starting the job.
+- **Vocabulary fails to load or save:** read the error shown above the page and retry after confirming API availability and access.
+
+```mermaid
+flowchart TD
+  A[Open System Settings → Vocabulary] --> B{Choose a task}
+  B -->|New group| C[Enter group name, description, language pair]
+  C --> D{Name present and languages differ?}
+  D -->|No| C
+  D -->|Yes| E[Save group]
+  B -->|Existing group| F[Search and select language-pair group]
+  F --> G{Manage terms or group?}
+  G -->|Add or edit term| H[Enter source term and translation]
+  H --> I[Save term]
+  G -->|Edit group| J[Change group fields and save]
+  G -->|Delete| K[Review confirmation and delete]
+  E --> L[Select compatible group in translation settings]
+  I --> L
+```
+
+## Screenshot status
+
+Annotated screenshots for group creation, term editing, and deletion are not available yet. Capture them from a verified signed-in build before publishing a visual walkthrough.

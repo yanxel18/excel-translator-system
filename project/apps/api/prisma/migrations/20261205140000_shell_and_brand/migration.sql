@@ -1,0 +1,2 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt")
+VALUES ('changelog-20261205-shell-and-brand', 'Update sign-in, navigation, and dashboard layout', 'Sign-in fields start empty. The navigation rail can collapse on desktop, history rows are more compact, and profile cards adapt to the available space. Installers can customize the application name.', '2026-12-05T05:00:00.000Z') ON CONFLICT ("id") DO NOTHING;

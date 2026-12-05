@@ -1,0 +1,41 @@
+---
+title: First installation and sign-in
+description: Configure a new Excel Translator instance and create its first administrator.
+---
+
+# First installation and sign-in
+
+## Before starting
+
+Prepare Node.js 22 or newer, npm, PostgreSQL, and a reachable Ollama service with the configured model available. Copy `project/apps/api/.env.example` to `project/apps/api/.env`; configure the native database URL and a strong JWT secret. Configure the browser environment in `project/apps/web/.env`. The root `.env` is for optional Compose deployment. Keep secrets out of source control.
+
+Run `npm run dev` from the repository root after initializing the native PostgreSQL cluster and installing the pinned ibisOffice Web assets under `.local`. It starts PostgreSQL, Nest API watch mode, Vite, and ibisOffice without Docker. The root README documents installation, database migration, and the required environment settings. Run `npm run docs:dev` in a second terminal for both documentation locales.
+
+Use `/excel-convert/` for the app, `/api/` for browser API requests, `/preview/` for ibisOffice, and `/excel-convert-docs/docs/` or `/excel-convert-docs/ja/docs/` for documentation, all through the Vite origin on port 5173. The API itself serves `/excel-convert` on port 3000; Vite rewrites `/api` to that prefix. These are real local routes, not a Traefik deployment. Future hosting must preserve the same subpaths.
+
+The documentation navbar returns to the application in the same tab. Browser Back and Forward keep the documentation/application navigation history.
+
+Only one supervisor may own a cluster. A second `npm run dev` fails without stopping the first. Use Ctrl+C in the owning terminal before restarting; do not terminate unrelated PostgreSQL processes or remove the database directory.
+
+## First administrator
+
+On a blank database, the startup command applies migrations and exposes first-install setup. The installer obtains a one-time secret from the API host's system temporary directory (`$env:TEMP\translator-initial-secret` on Windows, `/tmp/translator-initial-secret` on Linux). Enter that secret with the first Base, GID, email, username, and password in the setup screen. Setup consumes the secret and creates the first administrator. Restarting the API before setup rotates the secret. Once a user exists, first-install creation is no longer offered.
+
+On POSIX hosts the secret file is owner-only; on Windows, restrict access to the temporary directory using filesystem permissions. The API replaces an existing secret path without following links.
+
+Existing databases skip first-install creation. After login, administrators can add users and assign their access level and Base in System Settings.
+
+## Sign-in modes
+
+- **Local:** the application verifies the local username and password.
+- **OIDC:** sign-in is delegated to the configured identity provider. Users cannot change a local password through this application; direct them to their administrator or identity provider.
+- **Hybrid:** users authenticate using the enabled local or OIDC route. Password recovery is available only to accounts using a local password.
+
+For password recovery and SMTP prerequisites, see [System settings](user-guide/system-settings).
+
+## If setup fails
+
+1. Confirm the API can reach PostgreSQL and that migrations completed.
+2. Confirm the browser can reach the configured API URL and that its origin is allowed by CORS.
+3. If the installer secret was rotated, retrieve the current secret from the API host and retry.
+4. Check API logs for the specific database, SMTP, or identity-provider error.

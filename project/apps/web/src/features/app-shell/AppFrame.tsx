@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AppShell, Box } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { AppShell, Box, Skeleton } from "@mantine/core";
 import type { View } from "./types";
 import AppHeader from "./AppHeader";
 import AppNavigation from "./AppNavigation";
@@ -8,14 +9,17 @@ import { AccountControls } from "./ShellControls";
 import ApiService from "../../api";
 import { useLocale } from "../shared/LocaleProvider";
 import type { UserProfile } from "../../api";
+import type { AccessCapabilities } from "../../api";
 
 const footerCompany = import.meta.env.VITE_FOOTER_COMPANY?.trim() || "Rimuru Company";
 
 export default function AppFrame({
   isAdmin,
+  capabilities,
   view,
   onNavigate,
   onSignOut,
+  routePending,
   mobileOpen,
   onToggleMobile,
   onCloseMobile,
@@ -28,6 +32,7 @@ export default function AppFrame({
   profileLoadError,
 }: {
   isAdmin: boolean;
+  capabilities: AccessCapabilities;
   profile: UserProfile | null;
   profileLoading: boolean;
   profileLoadError: boolean;
@@ -37,12 +42,15 @@ export default function AppFrame({
   view: View;
   onNavigate: (view: View) => void;
   onSignOut: () => void;
+  routePending: boolean;
   mobileOpen: boolean;
   onToggleMobile: () => void;
   onCloseMobile: () => void;
   children: ReactNode;
 }) {
   const { t } = useLocale();
+  const desktop = useMediaQuery("(min-width: 48em)");
+  const [railHidden, setRailHidden] = useState(false);
   const [year, setYear] = useState<number | null>(null);
   const [yearUnavailable, setYearUnavailable] = useState(false);
 
@@ -75,20 +83,22 @@ export default function AppFrame({
       navbar={{
         width: 232,
         breakpoint: "sm",
-        collapsed: { mobile: !mobileOpen },
+        collapsed: { mobile: !mobileOpen, desktop: railHidden },
       }}
       padding="md"
     >
       <AppShell.Header className="app-header">
         <AppHeader
+          routePending={routePending}
           onHome={() => {
             onNavigate("workspace");
             onCloseMobile();
           }}
           token={token}
           unreadCount={unreadCount}
-          navigationOpen={mobileOpen}
-          onToggleNavigation={onToggleMobile}
+          showNotifications={capabilities.notices}
+          navigationOpen={desktop ? !railHidden : mobileOpen}
+          onToggleNavigation={desktop ? () => setRailHidden((hidden) => !hidden) : onToggleMobile}
           onOpenNotifications={(id) => {
             onOpenNotification(id);
             onCloseMobile();
@@ -99,6 +109,7 @@ export default function AppFrame({
         <AppNavigation
           view={view}
           isAdmin={isAdmin}
+          capabilities={capabilities}
           onNavigate={(destination) => {
             onNavigate(destination);
             onCloseMobile();
@@ -117,8 +128,15 @@ export default function AppFrame({
       </AppShell.Navbar>
       <AppShell.Main>
         <Box className="main-content">
-          <MaintenanceNotice token={token} />
+          {capabilities.notices && <MaintenanceNotice token={token} />}
           {children}
+          {routePending && (
+            <Box className="route-transition-overlay" aria-hidden="true">
+              <Skeleton height={28} width="38%" />
+              <Skeleton height={92} mt="md" />
+              <Skeleton height={180} mt="md" />
+            </Box>
+          )}
         </Box>
         <footer className="app-footer" role="contentinfo">
           {t("Translation System")} {footerCompany} ©{" "}

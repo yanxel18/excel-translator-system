@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-source-integrity-check', 'Check workbook integrity before translation', 'Jobs with a recorded source hash now stop with an error if the stored workbook has changed, protecting the translation from unexpected file changes.', '2026-12-05T23:59:59.990Z') ON CONFLICT ("id") DO NOTHING;

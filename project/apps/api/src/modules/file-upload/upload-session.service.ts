@@ -180,16 +180,15 @@ export class UploadSessionService implements OnApplicationBootstrap, OnModuleDes
           code: "UPLOAD_CAPACITY_BUSY",
           message: "Temporary upload storage is fully reserved. Retry after capacity is released.",
         });
-      const [{ createdAt }] = await tx.$queryRaw<{ createdAt: Date }[]>`
-        SELECT clock_timestamp()::timestamptz(3) AS "createdAt"
-      `;
+      const snapshot = await this.jobs.captureUploadIdentity(ownerId, tx);
       return tx.uploadSession.create({
         data: {
           ...input,
           ownerId,
+          ...snapshot,
           reservedBytes: input.fileSize,
-          createdAt,
-          expiresAt: new Date(createdAt.getTime() + 24 * 60 * 60 * 1000),
+          createdAt: snapshot.snapshotCapturedAt,
+          expiresAt: new Date(snapshot.snapshotCapturedAt.getTime() + 24 * 60 * 60 * 1000),
         },
       });
     });
@@ -305,6 +304,7 @@ export class UploadSessionService implements OnApplicationBootstrap, OnModuleDes
       session = await this.lockForCompletion(ownerId, session);
       const destination = this.jobs.sourcePath(session.completionJobId);
       await this.promoteSessionSpool(spool, destination);
+      const sourceSha256 = await this.jobs.sourceDigest(destination);
       const job = await this.prisma.$transaction(async (tx) => {
         const rows = await tx.$queryRaw<{ status: UploadSession["status"]; expiresAt: Date; now: Date }[]>`
           SELECT "status", "expiresAt", clock_timestamp() AS now FROM "UploadSession"
@@ -330,6 +330,12 @@ export class UploadSessionService implements OnApplicationBootstrap, OnModuleDes
         const created = await this.jobs.createSessionJob(tx, {
           id: session.completionJobId, ownerId, fileName: session.fileName,
           fileSize: session.fileSize, availableSheets: sheets,
+          snapshotCapturedAt: session.snapshotCapturedAt,
+          snapshotUsername: session.snapshotUsername,
+          snapshotGid: session.snapshotGid,
+          snapshotBaseId: session.snapshotBaseId,
+          snapshotBaseCode: session.snapshotBaseCode,
+          sourceSha256,
         });
         const changed = await tx.$executeRaw`
           UPDATE "UploadSession" SET "status" = 'COMPLETED',

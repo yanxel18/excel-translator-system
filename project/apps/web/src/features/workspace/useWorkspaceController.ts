@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ApiService, { type Job } from "../../api";
 import { SessionExpiredError, trackedFetch } from "../../api/client";
+import { translatedDownloadFilename } from "../../api/download-filename";
+import { useLocale } from "../shared/LocaleProvider";
 
 const DEFAULT_MAX_UPLOAD_SIZE_MB = 50;
 
@@ -18,7 +20,9 @@ export function validateWorkbook(
 export function useWorkspaceController(
   token: string,
   translate: (message: string) => string,
+  canAccessJobs = true,
 ) {
+  const { locale } = useLocale();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(Boolean(token));
   const [busy, setBusy] = useState(false);
@@ -58,6 +62,12 @@ export function useWorkspaceController(
   const refresh = useCallback(
     async (silent = false) => {
       if (!token) return;
+      if (!canAccessJobs) {
+        setJobs([]);
+        setJobsLoading(false);
+        hasLoaded.current = true;
+        return;
+      }
       const request = ++refreshSequence.current;
       if (!hasLoaded.current) setJobsLoading(true);
       try {
@@ -76,18 +86,18 @@ export function useWorkspaceController(
         if (tokenRef.current === token && request === refreshSequence.current) setJobsLoading(false);
       }
     },
-    [token, translate],
+    [token, translate, canAccessJobs],
   );
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
   useEffect(() => {
-    if (!token) return;
+    if (!token || !canAccessJobs) return;
     const interval = jobs.some((job) => job.status === "PROCESSING") ? 1200 : 30000;
     const timer = window.setInterval(() => void refresh(true), interval);
     return () => window.clearInterval(timer);
-  }, [token, jobs, refresh]);
+  }, [token, jobs, refresh, canAccessJobs]);
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -131,7 +141,7 @@ export function useWorkspaceController(
         const url = URL.createObjectURL(await response.blob());
         const link = document.createElement("a");
         link.href = url;
-        link.download = `${job.fileName.replace(/\.xlsx$/i, "")}-translated.xlsx`;
+        link.download = translatedDownloadFilename(job.fileName, locale);
         link.click();
         URL.revokeObjectURL(url);
       })

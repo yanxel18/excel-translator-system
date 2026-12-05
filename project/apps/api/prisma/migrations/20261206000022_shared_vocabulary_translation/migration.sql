@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-shared-vocabulary-translation', 'Use shared vocabulary in translations', 'Translations can now use vocabulary groups visible under the current sharing policy, with access checked when a job starts and runs.', '2026-12-05T23:59:30.000Z') ON CONFLICT ("id") DO NOTHING;

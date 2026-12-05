@@ -102,3 +102,45 @@ export function replaceVisibleText(fragment: string, value: string): string {
     },
   );
 }
+
+/** Remove phonetic annotations whose character offsets no longer match translated text. */
+export function removePhoneticAnnotations(fragment: string): string {
+  return fragment
+    .replace(
+      /<(?:[A-Za-z_][\w.-]*:)?rPh\b[^>]*(?:\/>|>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?rPh\s*>)/g,
+      "",
+    )
+    .replace(
+      /<(?:[A-Za-z_][\w.-]*:)?phoneticPr\b[^>]*(?:\/>|>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?phoneticPr\s*>)/g,
+      "",
+    );
+}
+
+const SPREADSHEET_RUN =
+  /<((?:[A-Za-z_][\w.-]*:)?)r(?=[\s>])[^>]*>[\s\S]*?<\/\1r\s*>/g;
+
+/**
+ * Excel reports SpreadsheetML rich-text runs with empty text as corrupt and
+ * repairs the shared-strings part. Remove runs emptied by translation; when
+ * every run is empty, keep a single plain text element.
+ */
+export function removeEmptyTextRuns(fragment: string): string {
+  const runs = [...fragment.matchAll(new RegExp(SPREADSHEET_RUN.source, "g"))];
+  if (!runs.length) return fragment;
+  const isEmpty = (run: string) =>
+    !/<(?:[A-Za-z_][\w.-]*:)?t(?:\s[^>]*)?>[^<]+<\/(?:[A-Za-z_][\w.-]*:)?t\s*>/.test(
+      run,
+    );
+  if (!runs.some(([run]) => isEmpty(run))) return fragment;
+  const keepAny = runs.some(([run]) => !isEmpty(run));
+  let replacedFirst = false;
+  return fragment.replace(
+    new RegExp(SPREADSHEET_RUN.source, "g"),
+    (run, prefix: string) => {
+      if (!isEmpty(run)) return run;
+      if (keepAny || replacedFirst) return "";
+      replacedFirst = true;
+      return `<${prefix}t></${prefix}t>`;
+    },
+  );
+}

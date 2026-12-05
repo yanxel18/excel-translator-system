@@ -49,7 +49,46 @@ enum UploadSessionStatus {
   FAILED
 }
 
+enum AccessLevel {
+  ADMINISTRATOR
+  MODERATOR
+  GENERAL
+}
+
+model Installation {
+  id String @id
+  initialized Boolean
+}
+
+model SmtpSettings {
+  id String @id
+  enabled Boolean @default(false)
+  host String @default("")
+  port Int @default(587)
+  secure Boolean @default(false)
+  username String?
+  passwordCiphertext String?
+  fromAddress String @default("")
+  fromName String @default("")
+  templates Json
+  updatedAt DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id String @id @default(uuid())
+  tokenHash String @unique
+  userId String
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
 model User {
+  accessLevel AccessLevel?      @default(GENERAL)
   id             String             @id @default(uuid())
   username       String             @unique
   email          String?            @unique
@@ -70,6 +109,7 @@ model User {
   notifications  Notification[]
   uploadSessions UploadSession[]
   managementAudits ManagementAudit[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([createdAt])
   @@index([baseId])
@@ -128,9 +168,27 @@ model UploadStorageBudget {
   reservedBytes Int    @default(0)
 }
 
+/// Durable cleanup receipts do not cascade when users or jobs are deleted.
+model ArtifactCleanup {
+  jobId      String   @id
+  ownerId    String
+  sourcePath String
+  outputPath String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  attempts   Int      @default(0)
+  lastError  String?
+
+  @@index([attempts, createdAt])
+}
+
 model UploadSession {
   id              String              @id @default(uuid()) @db.Uuid
   ownerId         String
+  snapshotCapturedAt DateTime? @db.Timestamptz(3)
+  snapshotUsername   String?
+  snapshotGid        String?
+  snapshotBaseId     String?
+  snapshotBaseCode   String?
   clientUploadId  String              @db.Uuid
   fileName        String
   fileSize        Int
@@ -175,9 +233,24 @@ model ManagementAudit {
   @@index([targetType, targetId, createdAt])
 }
 
+model AccessPolicy {
+  id          String   @id @default("default")
+  version     Int      @default(1)
+  permissions Json
+  updatedAt   DateTime @updatedAt
+}
+
 model TranslationJob {
   id                String            @id @default(uuid())
   ownerId           String
+  snapshotCapturedAt DateTime? @db.Timestamptz(3)
+  snapshotUsername   String?
+  snapshotGid        String?
+  snapshotBaseId     String?
+  snapshotBaseCode   String?
+  sourceSha256       String?
+  originalArtifactName String?
+  translatedArtifactName String?
   status            JobStatus         @default(PENDING)
   fileName          String
   fileSize          Int

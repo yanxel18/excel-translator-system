@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-upload-metadata-api', 'Make upload details available', 'The owner-scoped job API now provides recorded upload identity and source hash details, with unknown values clearly marked for older workbooks.', '2026-12-05T23:59:59.900Z') ON CONFLICT ("id") DO NOTHING;

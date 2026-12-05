@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ARG VITE_SYSTEM_TITLE="Excel Translator"
 ARG VITE_API_URL=/api
 ARG VITE_BASE_PATH=/excel-convert/
 ARG VITE_PREVIEW_URL=/preview/

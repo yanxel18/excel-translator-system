@@ -11,6 +11,42 @@ type Usage = {
   outputTokensEstimate: number;
 };
 
+type UsageKey = keyof Usage;
+
+function UsageSparkline({ values, id }: { values: (number | null)[]; id: UsageKey }) {
+  const maximum = Math.max(1, ...values.filter((value): value is number => value !== null));
+  const segments: { x: number; y: number }[][] = [];
+  values.forEach((value, index) => {
+    if (value === null) return;
+    if (!segments.length || values[index - 1] === null) segments.push([]);
+    segments[segments.length - 1].push({
+      x: values.length > 1 ? (index / (values.length - 1)) * 160 : 80,
+      y: 44 - (value / maximum) * 36,
+    });
+  });
+  const line = segments
+    .map((points) => points.map(({ x, y }, index) => `${index ? "L" : "M"}${x} ${y}`).join(" "))
+    .join(" ");
+  const area = segments.map((points) => {
+    const first = points[0];
+    const last = points[points.length - 1];
+    return `M${first.x} 50 ${points.map(({ x, y }) => `L${x} ${y}`).join(" ")} L${last.x} 50 Z`;
+  }).join(" ");
+
+  return (
+    <svg className="usage-card-sparkline" viewBox="0 0 160 50" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={`usage-fill-${id}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="var(--usage-card-color)" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="var(--usage-card-color)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} className="usage-card-area" fill={`url(#usage-fill-${id})`} />
+      <path d={line} className="usage-card-line" pathLength="100" />
+    </svg>
+  );
+}
+
 const emptyUsage = (): Usage => ({
   inputCharacters: 0,
   outputCharacters: 0,
@@ -111,9 +147,19 @@ export default function TranslationUsage({ jobs }: { jobs: Job[] }) {
         </Box>
         <SimpleGrid cols={{ base: 2, sm: 4 }} className="translation-usage-cards">
           {cards.map(({ key, label }) => (
-            <Paper key={key} withBorder radius="md" p="md">
-              <Text size="sm" c="dimmed">{label}</Text>
-              <Text fz={25} fw={700} mt="xs">
+            <Paper
+              key={key}
+              withBorder
+              radius="md"
+              p="md"
+              className={`usage-stat-card usage-stat-${key}`}
+            >
+              <UsageSparkline
+                id={key}
+                values={days.map((day) => day.unavailable ? null : day.values[key])}
+              />
+              <Text size="sm" c="dimmed" className="usage-stat-label">{label}</Text>
+              <Text fz={30} fw={800} mt="xs" className="usage-stat-value">
                 {measured.length ? format(total[key]) : t("Not available")}
               </Text>
             </Paper>

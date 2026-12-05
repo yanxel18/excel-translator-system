@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test:downloads": "node --test \"test/features/history/download-*.test.cjs\"",
     "preview": "vite preview"
   },
   "dependencies": {

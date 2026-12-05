@@ -119,6 +119,7 @@ export default function ApplicationSettingsPanel({
                 <SlidersHorizontal
                   size={20}
                   aria-hidden="true"
+                  color="var(--visual-focus)"
                   style={{ verticalAlign: "middle", marginInlineEnd: 8 }}
                 />
                 {t("Files & processing")}

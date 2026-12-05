@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./old-client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IdentityProvider {
+  LOCAL
+  KEYCLOAK
+}
+
+model Base {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+}
+
+model User {
+  id             String         @id @default(uuid())
+  username       String         @unique
+  email          String?        @unique
+  fullName       String?        @db.Text
+  gid            String?
+  passwordHash   String?
+  enabled        Boolean        @default(true)
+  sessionVersion Int            @default(0)
+  baseId         String?
+  base           Base?          @relation(fields: [baseId], references: [id], onDelete: Restrict)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  identities     UserIdentity[]
+}
+
+model UserIdentity {
+  id               String           @id @default(uuid())
+  provider         IdentityProvider
+  subject          String
+  providerUsername String?
+  userId           String
+  createdAt        DateTime         @default(now())
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}

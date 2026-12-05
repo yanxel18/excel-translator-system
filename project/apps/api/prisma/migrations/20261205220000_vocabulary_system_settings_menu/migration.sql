@@ -1,0 +1,2 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt")
+VALUES ('changelog-20261205-vocabulary-system-settings-menu', 'Nest Vocabulary under System Settings', 'Vocabulary no longer appears in the workspace sidebar. It is now a section inside System Settings, available to all users while administrative settings remain restricted.', '2026-12-05T11:00:00.000Z') ON CONFLICT ("id") DO NOTHING;

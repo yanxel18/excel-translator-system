@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useState,
   type DragEvent,
   type KeyboardEvent,
@@ -6,6 +7,7 @@ import {
 } from "react";
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
   Button,
@@ -16,16 +18,20 @@ import {
   Stack,
   Text,
   ThemeIcon,
+  Tooltip,
 } from "@mantine/core";
 import {
   ArrowRight,
   CheckCircle2,
   CloudUpload,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import type { Job } from "../../api";
 import JobList, { LoadingJobs } from "./JobList";
 import { useLocale } from "../shared/LocaleProvider";
 import IbisPreview from "../history/IbisPreview";
+import WorkbookPreviewTitle from "../history/WorkbookPreviewTitle";
 import WorkbookIcon from "../shared/WorkbookIcon";
 import PageBreadcrumbs from "../shared/PageBreadcrumbs";
 
@@ -37,6 +43,8 @@ interface WorkspacePageProps {
   busy: boolean;
   uploadDisabled: boolean;
   uploadInProgress: boolean;
+  canCreateJobs: boolean;
+  canAccessJobs: boolean;
   jobs: Job[];
   jobsLoading: boolean;
   onDismissError: () => void;
@@ -64,6 +72,8 @@ export default function WorkspacePage({
   busy,
   uploadDisabled,
   uploadInProgress,
+  canCreateJobs,
+  canAccessJobs,
   jobs,
   jobsLoading,
   token,
@@ -81,6 +91,11 @@ export default function WorkspacePage({
   const { t } = useLocale();
   const [dragging, setDragging] = useState(false);
   const [previewJob, setPreviewJob] = useState<Job | null>(null);
+  const [previewMaximized, setPreviewMaximized] = useState(false);
+  const closePreview = useCallback(() => {
+    setPreviewJob(null);
+    setPreviewMaximized(false);
+  }, []);
   const ongoingJobs = jobs.filter(
     (job) => job.status === "PENDING" || job.status === "PROCESSING",
   );
@@ -120,6 +135,7 @@ export default function WorkspacePage({
           XLSX · {t("Upload limit")}: {maxUploadSizeMb} MB
         </Badge>
       </Group>
+      {!canCreateJobs && !canAccessJobs && <Alert color="yellow">{t("Workspace access is disabled by policy.")}</Alert>}
       {error && (
         <Paper withBorder radius="md" p="sm" bg="red.0">
           <Group justify="space-between">
@@ -138,7 +154,7 @@ export default function WorkspacePage({
         </Paper>
       )}
 
-      {!uploadInProgress && <Paper
+      {canCreateJobs && !uploadInProgress && <Paper
         withBorder
         radius="lg"
         p={{ base: "lg", sm: "xl" }}
@@ -209,7 +225,7 @@ export default function WorkspacePage({
           )}
         </Stack>
       </Paper>}
-      {file && !uploadInProgress && (
+      {canCreateJobs && file && !uploadInProgress && (
         <Group justify="flex-end">
           <Button
             onClick={onUpload}
@@ -222,7 +238,7 @@ export default function WorkspacePage({
         </Group>
       )}
 
-      <SimpleGrid
+      {canAccessJobs && <SimpleGrid
         cols={{ base: 1, lg: 2 }}
         spacing="lg"
         style={{ alignItems: "start" }}
@@ -253,6 +269,7 @@ export default function WorkspacePage({
               <JobList
                 jobs={ongoingJobs}
                 busy={busy}
+                canCreateJobs={canCreateJobs}
                 onStart={onStart}
                 onRetry={onRetry}
                 onCancel={onCancel}
@@ -290,6 +307,7 @@ export default function WorkspacePage({
                 compact
                 jobs={recentJobs}
                 busy={busy}
+                canCreateJobs={canCreateJobs}
                 onStart={onStart}
                 onRetry={onRetry}
                 onCancel={onCancel}
@@ -300,11 +318,30 @@ export default function WorkspacePage({
             </div>
           )}
         </Paper>
-      </SimpleGrid>
+      </SimpleGrid>}
       <Modal
         opened={Boolean(previewJob)}
-        onClose={() => setPreviewJob(null)}
-        title={previewJob?.fileName ?? t("Workbook preview")}
+        onClose={closePreview}
+        fullScreen={previewMaximized}
+        title={
+          previewJob ? (
+            <Group justify="space-between" wrap="nowrap" gap="md" style={{ minWidth: 0, flex: 1 }}>
+              <WorkbookPreviewTitle job={previewJob} />
+              <Tooltip label={t(previewMaximized ? "Restore preview size" : "Maximize preview")}>
+                <ActionIcon
+                  variant="subtle"
+                  size="lg"
+                  aria-label={t(previewMaximized ? "Restore preview size" : "Maximize preview")}
+                  onClick={() => setPreviewMaximized((value) => !value)}
+                >
+                  {previewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ) : (
+            t("Workbook preview")
+          )
+        }
         size="95%"
         centered
       >
@@ -315,7 +352,8 @@ export default function WorkspacePage({
             name={previewJob.fileName}
             version="translated"
             token={token}
-            onClose={() => setPreviewJob(null)}
+            maximized={previewMaximized}
+            onClose={closePreview}
           />
         )}
       </Modal>

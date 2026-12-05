@@ -11,6 +11,7 @@ import { UploadAdmissionInterceptor } from "./upload-admission.interceptor";
 import { UploadSessionService } from "./upload-session.service";
 import { UploadSessionController } from "./upload-session.controller";
 import { MAX_MAX_UPLOAD_SIZE_MB } from "../application-settings/application-settings.constants";
+import { CreateJobsGuard } from "../access-control/create-jobs.guard";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { MAX_MAX_UPLOAD_SIZE_MB } from "../application-settings/application-sett
     UploadAdmissionService,
     UploadAdmissionInterceptor,
     UploadSessionService,
+    CreateJobsGuard,
   ],
   exports: [FileUploadService, UploadAdmissionService, UploadSessionService],
 })

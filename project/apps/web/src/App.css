@@ -84,6 +84,10 @@ input {
   color: white;
   box-shadow: 0 4px 10px rgb(18 43 53 / 12%);
 }
+.navigation-rail .navigation-subitem {
+  margin-left: 14px;
+  width: calc(100% - 14px);
+}
 .navigation-rail .mantine-NavLink-section {
   margin: 0;
 }
@@ -99,10 +103,19 @@ input {
   padding-bottom: 5.25rem;
 }
 .main-content {
+  position: relative;
   flex: 1;
   width: min(100%, 1380px);
   margin: 0 auto;
   padding: 1.25rem 1rem 0;
+}
+.route-transition-overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  padding: 1rem;
+  background: light-dark(rgb(247 250 252 / 86%), rgb(17 28 43 / 86%));
+  pointer-events: none;
 }
 .app-footer {
   width: min(100%, 1380px);
@@ -400,15 +413,23 @@ input {
   padding: 1rem 1.5rem 1.25rem;
 }
 .profile-cover {
+  position: relative;
+  overflow: hidden;
   height: 132px;
   margin: -1rem -1.5rem 0;
-  background: linear-gradient(
-    118deg,
-    #96d7f4 0%,
-    #b8a2ef 42%,
-    #ee78a4 75%,
-    #f4a773 100%
-  );
+  background:
+    radial-gradient(ellipse 38% 115% at 18% 35%, light-dark(hsl(var(--profile-hue-a) 78% 88%), hsl(var(--profile-hue-a) 52% 27%)) 0%, transparent 100%),
+    radial-gradient(ellipse 42% 105% at 74% 20%, light-dark(hsl(var(--profile-hue-b) 74% 88%), hsl(var(--profile-hue-b) 48% 25%)) 0%, transparent 100%),
+    radial-gradient(ellipse 38% 130% at 94% 105%, light-dark(hsl(var(--profile-hue-c) 76% 88%), hsl(var(--profile-hue-c) 50% 28%)) 0%, transparent 100%),
+    linear-gradient(120deg, light-dark(#f6f9ff, #18243a), light-dark(#edf3fa, #20243a));
+}
+.profile-cover::after {
+  position: absolute;
+  inset: -35% -8%;
+  content: "";
+  background: linear-gradient(112deg, transparent 34%, light-dark(rgb(255 255 255 / 42%), rgb(255 255 255 / 5%)) 49%, transparent 65%);
+  transform: rotate(-7deg);
+  pointer-events: none;
 }
 .profile-identity {
   margin-top: -42px;
@@ -448,6 +469,33 @@ input {
 }
 .profile-detail-label {
   color: var(--mantine-color-dimmed);
+}
+.profile-summary-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(140deg, light-dark(#fff, var(--mantine-color-dark-7)), var(--summary-wash, light-dark(#f7faff, var(--mantine-color-dark-6))));
+}
+.profile-summary-card::after {
+  position: absolute;
+  z-index: 0;
+  inset: auto -1rem -2rem auto;
+  width: 8rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--summary-glow, transparent);
+  filter: blur(22px);
+  content: "";
+  opacity: 0.34;
+}
+.profile-summary-card > * { position: relative; z-index: 1; }
+.profile-summary-blue { --summary-wash: light-dark(#edf5ff, var(--mantine-color-dark-6)); --summary-glow: var(--mantine-color-blue-4); --summary-from: var(--mantine-color-blue-7); --summary-to: var(--mantine-color-cyan-6); }
+.profile-summary-teal { --summary-wash: light-dark(#eafaf5, var(--mantine-color-dark-6)); --summary-glow: var(--mantine-color-teal-4); --summary-from: var(--mantine-color-teal-7); --summary-to: var(--mantine-color-green-6); }
+.profile-summary-cyan { --summary-wash: light-dark(#e9f9fc, var(--mantine-color-dark-6)); --summary-glow: var(--mantine-color-cyan-4); --summary-from: var(--mantine-color-cyan-7); --summary-to: var(--mantine-color-blue-6); }
+.profile-summary-orange { --summary-wash: light-dark(#fff4e9, var(--mantine-color-dark-6)); --summary-glow: var(--mantine-color-orange-4); --summary-from: var(--mantine-color-orange-7); --summary-to: var(--mantine-color-red-6); }
+.profile-summary-value {
+  width: fit-content;
+  color: light-dark(#1d2732, #e8edf3);
 }
 .profile-tabs .mantine-Tabs-list {
   border-bottom-color: var(--mantine-color-default-border);
@@ -794,4 +842,15 @@ input {
 /* Allow the autosize flex child to shrink for horizontal scrolling. */
 .history-table-scroll > div {
   min-width: 0;
+}
+
+.profile-page { container-type: inline-size; }
+@container (max-width: 48rem) {
+  .profile-summary-grid, .translation-usage-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-meta, .profile-hero-actions { margin-inline-start: 0; }
+  .profile-hero-actions { flex-basis: 100%; }
+  .profile-active { margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html, .main-content, .mantine-ScrollArea-viewport { scroll-behavior: smooth; }
 }

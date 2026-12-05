@@ -16,15 +16,19 @@ import {
   TextInput,
 } from "@mantine/core";
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, Building2, Check, ChevronRight,
+  ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Building2, Check, ChevronRight,
   CalendarClock, CircleAlert, Eye, LockKeyhole, Mail, Pencil, Plus, Save,
   Search, Settings, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Users, X,
 } from "lucide-react";
 import type { View } from "../app-shell/types";
 import { useLocale } from "../shared/LocaleProvider";
+import type { AccessCapabilities } from "../../api";
 import AdminKeycloakSettings from "../profile/AdminKeycloakSettings";
 import ApplicationSettingsPanel from "./ApplicationSettingsPanel";
 import MaintenanceSettingsPanel from "./MaintenanceSettingsPanel";
+import EmailSettingsPanel from "./EmailSettingsPanel";
+import AccessLevelsPanel from "./AccessLevelsPanel";
+import VocabularyPage from "../vocabulary/VocabularyPage";
 import { management, type Base, type User } from "./api";
 import UserDetailPage from "./UserDetailPage";
 import PageBreadcrumbs from "../shared/PageBreadcrumbs";
@@ -38,13 +42,20 @@ import "./system-settings.css";
 
 type Section =
   | "settings/users"
+  | "settings/access"
+  | "settings/vocabulary"
   | "settings/bases"
   | "settings/files"
   | "settings/authentication"
+  | "settings/email"
   | "settings/maintenance";
 type Props = {
   token: string;
   section: string;
+  isAdmin: boolean;
+  canEditVocabulary: boolean;
+  canCreateVocabulary: boolean;
+  capabilities: AccessCapabilities;
   search: string;
   onNavigate: (view: View, page?: number, params?: URLSearchParams) => void;
 };
@@ -69,6 +80,7 @@ const labels = {
     Authentication: "認証",
     "Files & processing": "ファイルと処理",
     "Maintenance notices": "メンテナンス通知",
+    "Email settings": "メール設定",
     "Configure the maintenance notice shown to signed-in users.": "サインイン中のユーザーに表示するメンテナンス通知を設定します。",
     Search: "検索",
     "Clear search": "検索をクリア",
@@ -87,6 +99,7 @@ const labels = {
     Username: "ユーザー名",
     "Full name": "氏名",
     Email: "メールアドレス",
+    "Access levels": "アクセスレベル",
     Base: "拠点",
     Enabled: "有効",
     Password: "パスワード",
@@ -122,6 +135,7 @@ const labels = {
     Authentication: "身份验证",
     "Files & processing": "文件与处理",
     "Maintenance notices": "维护通知",
+    "Email settings": "电子邮件设置",
     "Configure the maintenance notice shown to signed-in users.": "配置向已登录用户显示的维护通知。",
     Search: "搜索",
     "Clear search": "清除搜索",
@@ -140,6 +154,7 @@ const labels = {
     Username: "用户名",
     "Full name": "姓名",
     Email: "电子邮件",
+    "Access levels": "访问级别",
     Base: "据点",
     Enabled: "启用",
     Password: "密码",
@@ -190,6 +205,10 @@ const validationLabels: Record<"ja" | "zh", Record<string, string>> = {
 export default function SystemSettings({
   token,
   section,
+  isAdmin,
+  canEditVocabulary,
+  canCreateVocabulary,
+  capabilities,
   search,
   onNavigate,
 }: Props) {
@@ -207,9 +226,12 @@ export default function SystemSettings({
   const isNewUser = section === "settings/users/new";
   const sectionLabel: Record<Section, string> = {
     "settings/users": "Users",
+    "settings/access": "Access levels",
+    "settings/vocabulary": "Vocabulary",
     "settings/bases": "Bases",
     "settings/files": "Files & processing",
     "settings/authentication": "Authentication",
+    "settings/email": "Email settings",
     "settings/maintenance": "Maintenance notices",
   };
   const breadcrumbs = (
@@ -284,6 +306,9 @@ export default function SystemSettings({
     if (
       selected === "settings/authentication" ||
       selected === "settings/files" ||
+      selected === "settings/vocabulary" ||
+      selected === "settings/email" ||
+      selected === "settings/maintenance" ||
       detailId
     )
       return;
@@ -527,7 +552,9 @@ export default function SystemSettings({
         <nav className="system-settings-nav" aria-label={t("System Settings")}>
           {(
             [
+              { id: "settings/vocabulary", label: "Vocabulary", Icon: BookOpen },
               { id: "settings/users", label: "Users", Icon: Users },
+              { id: "settings/access", label: "Access levels", Icon: ShieldCheck },
               { id: "settings/bases", label: "Bases", Icon: Building2 },
               {
                 id: "settings/authentication",
@@ -544,11 +571,19 @@ export default function SystemSettings({
                 label: "Maintenance notices",
                 Icon: CalendarClock,
               },
+              { id: "settings/email", label: "Email settings", Icon: Mail },
             ] as const
-          ).map(({ id, label, Icon }) => (
+          ).filter(({ id }) => id === "settings/vocabulary"
+            ? capabilities.vocabularyRead
+            : id === "settings/users" || id === "settings/bases"
+              ? capabilities.systemAdmin
+              : id === "settings/access"
+                ? isAdmin && capabilities.systemSettings
+                : capabilities.systemSettings).map(({ id, label, Icon }) => (
             <Button
               key={id}
               className="settings-nav-item"
+              data-section={id}
               variant={selected === id ? "light" : "subtle"}
               data-active={selected === id || undefined}
               aria-current={selected === id ? "page" : undefined}
@@ -561,8 +596,16 @@ export default function SystemSettings({
           ))}
         </nav>
         <Stack className="system-settings-content" gap="md">
-          {selected === "settings/authentication" ? (
+          {selected === "settings/vocabulary" ? (
+            <Paper withBorder p="lg" className="settings-panel">
+              <VocabularyPage token={token} canEdit={canEditVocabulary} canCreate={canCreateVocabulary} />
+            </Paper>
+          ) : selected === "settings/access" ? (
+            <AccessLevelsPanel token={token} />
+          ) : selected === "settings/authentication" ? (
             <AdminKeycloakSettings token={token} />
+          ) : selected === "settings/email" ? (
+            <EmailSettingsPanel token={token} />
           ) : selected === "settings/maintenance" ? (
             <MaintenanceSettingsPanel token={token} />
           ) : selected === "settings/files" ? (
@@ -618,7 +661,7 @@ export default function SystemSettings({
                           onClick={() => {
                             setTerm("");
                             change({ q: "" });
-                            searchInput.current?.focus();
+                            window.setTimeout(() => searchInput.current?.focus(), 0);
                           }}
                         >
                           <X size={18} aria-hidden="true" />
@@ -935,10 +978,11 @@ export default function SystemSettings({
                 {t("Assigned bases cannot be deleted.")}
               </Text>
             )}
-            <Group justify="end">
+            <Group justify="end" className="dialog-actions">
               <Button
                 type="button"
                 variant="default"
+                leftSection={<X size={16} aria-hidden="true" />}
                 onClick={() => {
                   setDialog(null);
                   setPassword("");

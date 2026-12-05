@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { View } from "./types";
 
 const views: View[] = [
@@ -9,10 +9,13 @@ const views: View[] = [
   "changelog",
   "profile",
   "settings/users",
+  "settings/access",
+  "settings/vocabulary",
   "settings/users/new",
   "settings/bases",
   "settings/files",
   "settings/authentication",
+  "settings/email",
   "settings/maintenance",
 ];
 const base = import.meta.env.BASE_URL;
@@ -143,9 +146,10 @@ export function consumeValidatedReturnRoute(): {
 }
 
 export function useAppRoute() {
+  const [routePending, startTransition] = useTransition();
   const [route, setRoute] = useState(readRoute);
   useEffect(() => {
-    const onPopState = () => setRoute(readRoute());
+    const onPopState = () => startTransition(() => setRoute(readRoute()));
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -163,7 +167,7 @@ export function useAppRoute() {
       `${path}${query}`
     )
       window.history.pushState(null, "", `${path}${query}`);
-    setRoute(readRoute());
+    startTransition(() => setRoute(readRoute()));
   };
-  return { ...route, navigate };
+  return { ...route, routePending, navigate };
 }

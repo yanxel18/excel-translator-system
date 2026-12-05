@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-extraction-access', 'Enforce workbook extraction access', 'Workbook text extraction now follows the configured permission for starting translations, including direct API requests.', '2026-12-05T23:58:00.000Z') ON CONFLICT ("id") DO NOTHING;

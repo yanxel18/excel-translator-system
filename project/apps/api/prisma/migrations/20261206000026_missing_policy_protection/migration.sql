@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-missing-policy-protection', 'Protect missing access policies', 'Protected features now stop when a configured access policy is missing instead of silently restoring default permissions.', '2026-12-05T23:59:56.000Z') ON CONFLICT ("id") DO NOTHING;

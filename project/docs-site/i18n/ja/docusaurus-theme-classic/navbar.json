@@ -1,0 +1,18 @@
+{
+  "title": {
+    "message": "Excel Translator",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "Excel Translator",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.Guide": {
+    "message": "ガイド",
+    "description": "Navbar item with label Guide"
+  },
+  "item.label.Back to Excel Translator": {
+    "message": "アプリに戻る",
+    "description": "Return to the application on its own subpath"
+  }
+}

@@ -380,7 +380,7 @@
   letter-spacing: -0.035em;
 }
 .main-content .profile-cover {
-  background: light-dark(#dceaf1, #22394a);
+  background-color: light-dark(#dceaf1, #22394a);
 }
 .main-content .profile-avatar {
   border-color: var(--visual-surface);
@@ -447,5 +447,30 @@
   }
   .job-action {
     min-width: auto;
+  }
+}
+/* Keep modal actions on a shared baseline and give each action a clear target. */
+.dialog-actions {
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.dialog-actions .mantine-Button-root {
+  min-width: 8rem;
+}
+
+.dialog-actions .mantine-Button-section[data-position="left"] {
+  flex: 0 0 1rem;
+  justify-content: center;
+}
+
+@media (max-width: 36em) {
+  .dialog-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .dialog-actions .mantine-Button-root {
+    width: 100%;
   }
 }

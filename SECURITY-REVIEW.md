@@ -16,7 +16,7 @@
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 4 | 🟡 MEDIUM | [API .dockerignore](project/apps/api/.dockerignore), [web .dockerignore](project/apps/web/.dockerignore) | 6–7; 8–9 | Local environment files could enter container build contexts and expose credentials through an image or build cache. Both contexts now exclude environment files. | 10/10 |
+| 4 | 🟡 MEDIUM | [API .dockerignore](project/apps/api/.dockerignore), [web .dockerignore](project/apps/web/.dockerignore) | 7–8; 8–9 | Local environment files could enter container build contexts and expose credentials through an image or build cache. Both contexts now exclude environment files. | 10/10 |
 | 5 | 🟡 MEDIUM | [installation.service.ts](project/apps/api/src/modules/authentication/installation.service.ts) | 19–32 | First-time setup could overwrite a pre-existing linked file and retain its permissions when writing the secret. Setup now creates a private file and atomically replaces the path. | 10/10 |
 
 An existing local API image was confirmed to contain an environment file; its

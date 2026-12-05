@@ -1,0 +1,2 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt")
+VALUES ('changelog-20261205-role-access', 'Assign user access levels', 'Administrators can assign administrator, moderator, and general user access levels. Vocabulary editing is limited to administrators and moderators, and moderators cannot edit administrators’ groups.', '2026-12-05T07:00:00.000Z') ON CONFLICT ("id") DO NOTHING;

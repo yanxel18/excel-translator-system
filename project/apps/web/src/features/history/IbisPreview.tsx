@@ -8,12 +8,14 @@ export default function IbisPreview({
   name,
   version,
   token,
+  maximized = false,
   onClose,
 }: {
   jobId: string;
   name: string;
   version: "source" | "translated";
   token: string;
+  maximized?: boolean;
   onClose: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -136,7 +138,9 @@ export default function IbisPreview({
         referrerPolicy="origin"
         style={{
           width: "100%",
-          height: "70vh",
+          height: maximized ? "calc(100dvh - 112px)" : "70vh",
+          minHeight: maximized ? 280 : 320,
+          display: "block",
           border: 0,
           borderRadius: 12,
           background: "white",

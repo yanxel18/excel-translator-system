@@ -7,5 +7,6 @@ import { VocabularyService } from "./vocabulary.service";
   imports: [AuthenticationModule],
   controllers: [VocabularyController],
   providers: [VocabularyService],
+  exports: [VocabularyService],
 })
 export class VocabularyModule {}

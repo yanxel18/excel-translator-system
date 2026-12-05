@@ -15,6 +15,7 @@ import type { Request, Response } from "express";
 import { AuthenticatedUser } from "../authentication/authentication.service";
 import { JwtAuthGuard } from "../authentication/jwt-auth.guard";
 import { UploadSessionService } from "./upload-session.service";
+import { CreateJobsGuard } from "../access-control/create-jobs.guard";
 
 type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 
@@ -24,6 +25,7 @@ export class UploadSessionController {
   constructor(private readonly sessions: UploadSessionService) {}
 
   @Post()
+  @UseGuards(CreateJobsGuard)
   async create(
     @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
@@ -40,6 +42,7 @@ export class UploadSessionController {
   }
 
   @Delete(":id")
+  // Ownership is checked by the session service; allow cleanup after permission revocation.
   async cancel(
     @Param("id") id: string,
     @Req() request: AuthenticatedRequest,
@@ -49,6 +52,7 @@ export class UploadSessionController {
   }
 
   @Post(":id/completion")
+  @UseGuards(CreateJobsGuard)
   async complete(
     @Param("id") id: string,
     @Req() request: AuthenticatedRequest,
@@ -58,6 +62,7 @@ export class UploadSessionController {
   }
 
   @Put(":id/chunks/:index")
+  @UseGuards(CreateJobsGuard)
   async putChunk(
     @Param("id") id: string,
     @Param("index") index: string,

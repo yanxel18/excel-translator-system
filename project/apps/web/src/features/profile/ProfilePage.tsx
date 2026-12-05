@@ -1,9 +1,12 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
   CheckCircle2,
   Languages,
+  Pencil,
+  Save,
+  X,
   UserRound,
 } from "lucide-react";
 import {
@@ -36,8 +39,14 @@ export default function ProfilePage({
   search,
   onTabChange,
   onNewTranslation,
+  canEditProfile,
+  canAccessJobs,
+  canCreateJobs,
 }: {
   token: string;
+  canEditProfile: boolean;
+  canAccessJobs: boolean;
+  canCreateJobs: boolean;
   search: string;
   onTabChange: (tab: "overview" | "account") => void;
   onNewTranslation: () => void;
@@ -97,6 +106,12 @@ export default function ProfilePage({
 
   useEffect(() => {
     let active = true;
+    if (!canAccessJobs) {
+      setJobs([]);
+      setActivityBusy(false);
+      setActivityError("");
+      return () => { active = false; };
+    }
     void ApiService.getJobs(token)
       .then((value) => {
         if (active) setJobs(value);
@@ -115,10 +130,10 @@ export default function ProfilePage({
     return () => {
       active = false;
     };
-  }, [token, t]);
+  }, [token, t, canAccessJobs]);
 
   const save = async () => {
-    if (fullNameTooLong) return;
+    if (fullNameTooLong || !canEditProfile) return;
     setSaving(true);
     setError("");
     setSaved(false);
@@ -188,6 +203,17 @@ export default function ProfilePage({
   const displayName = profile?.fullName?.trim() || profile?.username || "";
   const identiconSeed =
     profile?.gid?.trim() || profile?.username || profile?.id || "account";
+  const bannerSeed = profile?.gid?.trim() || profile?.id || "account";
+  let bannerHash = 2166136261;
+  for (const character of bannerSeed) {
+    bannerHash = Math.imul(bannerHash ^ character.charCodeAt(0), 16777619) >>> 0;
+  }
+  const bannerHue = bannerHash % 360;
+  const bannerStyle = {
+    "--profile-hue-a": bannerHue,
+    "--profile-hue-b": (bannerHue + 47) % 360,
+    "--profile-hue-c": (bannerHue + 192) % 360,
+  } as CSSProperties;
   const completed = jobs.filter((job) => job.status === "COMPLETED").length;
   const inProgress = jobs.filter(
     (job) => job.status === "PROCESSING" || job.status === "PENDING",
@@ -264,7 +290,7 @@ export default function ProfilePage({
   return (
     <Stack gap="lg" className="profile-page">
       <Paper withBorder radius="lg" className="profile-hero">
-        <div className="profile-cover" aria-hidden="true" />
+        <div className="profile-cover" style={bannerStyle} aria-hidden="true" />
         <Group
           className="profile-identity"
           align="end"
@@ -286,7 +312,7 @@ export default function ProfilePage({
                 {busy ? t("Loading profile") : displayName}
               </Text>
               <Text size="sm" c="dimmed">
-                {profile ? `@${profile.username}` : t("Account")}
+                {profile ? profile.email || t("Not provided") : t("Account")}
               </Text>
             </div>
           </Group>
@@ -297,17 +323,18 @@ export default function ProfilePage({
                 {t("Active")}
               </Badge>
             )}
-            <Button
+            {canCreateJobs && <Button
               leftSection={<Languages size={16} />}
               onClick={onNewTranslation}
             >
               {t("New translation")}
-            </Button>
-            {profile && !busy && (
+            </Button>}
+            {canEditProfile && profile && !busy && (
               <>
                 {editing && (
                   <Button
                     variant="default"
+                    leftSection={<X size={16} aria-hidden="true" />}
                     onClick={cancelEdit}
                     disabled={saving}
                   >
@@ -316,6 +343,9 @@ export default function ProfilePage({
                 )}
                 <Button
                   variant={editing ? "filled" : "default"}
+                  leftSection={editing
+                    ? <Save size={16} aria-hidden="true" />
+                    : <Pencil size={16} aria-hidden="true" />}
                   onClick={editing ? () => void save() : editProfile}
                   loading={saving}
                 >
@@ -333,10 +363,6 @@ export default function ProfilePage({
                 year: "numeric",
                 month: "long",
               })}
-            </Text>
-            <Text size="sm">
-              <span className="profile-detail-label">{t("Email")}</span>{" "}
-              {profile.email || t("Not provided")}
             </Text>
           </Group>
         )}
@@ -390,7 +416,13 @@ export default function ProfilePage({
                   className="profile-summary-grid"
                 >
                   {summaryCards.map(({ label, value, icon: Icon, color }) => (
-                    <Paper key={label} withBorder radius="lg" p="md">
+                    <Paper
+                      key={label}
+                      withBorder
+                      radius="lg"
+                      p="md"
+                      className={`profile-summary-card profile-summary-${color}`}
+                    >
                       <Group justify="space-between" align="start" gap="xs">
                         <Text size="xs" c="dimmed" fw={600}>
                           {label}
@@ -404,7 +436,7 @@ export default function ProfilePage({
                           <Icon size={15} />
                         </ThemeIcon>
                       </Group>
-                      <Text fz={25} fw={750} mt="sm">
+                      <Text fz={32} fw={800} mt="sm" className="profile-summary-value">
                         {value.toLocaleString(locale)}
                       </Text>
                     </Paper>
@@ -687,7 +719,7 @@ export default function ProfilePage({
                 </Text>
               )}
             </Paper>
-            {profile?.hasLocalPassword ? (
+            {profile?.canChangePassword && profile.hasLocalPassword ? (
               <Paper withBorder radius="lg" p="lg">
                 <Stack gap="sm">
                   <div>
@@ -753,12 +785,12 @@ export default function ProfilePage({
               profile && (
                 <Alert color="blue">
                   {t(
-                    "This account password is managed by your identity provider.",
+                    "Contact your administrator for password assistance.",
                   )}
                 </Alert>
               )
             )}
-            {profile?.isAdmin && <AdminKeycloakSettings token={token} />}
+            {profile?.isAdmin && profile.accessPolicy?.capabilities.systemSettings && <AdminKeycloakSettings token={token} />}
           </Stack>
         </Tabs.Panel>
       </Tabs>

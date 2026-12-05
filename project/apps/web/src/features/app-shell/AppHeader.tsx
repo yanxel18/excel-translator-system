@@ -1,3 +1,4 @@
+import { systemTitle } from "../../config/brand";
 import {
   ActionIcon,
   Box,
@@ -20,6 +21,8 @@ import {
 export default function AppHeader({
   token,
   unreadCount,
+  showNotifications,
+  routePending,
   navigationOpen,
   onToggleNavigation,
   onOpenNotifications,
@@ -27,6 +30,8 @@ export default function AppHeader({
 }: {
   token: string;
   unreadCount: number;
+  showNotifications: boolean;
+  routePending: boolean;
   navigationOpen: boolean;
   onToggleNavigation: () => void;
   onOpenNotifications: (id?: string) => void;
@@ -54,7 +59,6 @@ export default function AppHeader({
       <Group h="100%" px="lg" justify="space-between" className="app-header-content">
         <Group gap="sm">
           <Burger
-            hiddenFrom="sm"
             opened={navigationOpen}
             onClick={onToggleNavigation}
             aria-label={t("Toggle navigation")}
@@ -73,7 +77,7 @@ export default function AppHeader({
                 height={38}
               />
               <Box>
-                <Text fw={800}>Excel Translator</Text>
+                <Text fw={800}>{systemTitle}</Text>
                 <Text size="xs" c="dimmed">
                   {t("Workbook translation")}
                 </Text>
@@ -82,7 +86,7 @@ export default function AppHeader({
           </UnstyledButton>
         </Group>
         <Group gap="xs">
-          <Popover
+          {showNotifications && <Popover
             opened={opened}
             onChange={setOpened}
             position="bottom-end"
@@ -130,10 +134,10 @@ export default function AppHeader({
                 />
               )}
             </Popover.Dropdown>
-          </Popover>
+          </Popover>}
         </Group>
       </Group>
-      {showProgress && (
+      {(showProgress || routePending) && (
         <div
           className="request-progress"
           role="progressbar"

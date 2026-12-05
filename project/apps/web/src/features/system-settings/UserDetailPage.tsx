@@ -7,6 +7,7 @@ import {
   Paper,
   PasswordInput,
   Select,
+  Skeleton,
   Stack,
   Switch,
   Text,
@@ -14,7 +15,7 @@ import {
 } from "@mantine/core";
 import {
   ArrowLeft, Building2, Check, CircleAlert, KeyRound,
-  LockKeyhole, Mail, Save, UserRound,
+  LockKeyhole, Mail, Save, UserRound, X,
 } from "lucide-react";
 import { useLocale } from "../shared/LocaleProvider";
 import { management, type Base, type UserDetail } from "./api";
@@ -30,13 +31,14 @@ export default function UserDetailPage({
   onBack: () => void;
 }) {
   const { t } = useLocale();
-  const [user, setUser] = useState<Pick<UserDetail, "username" | "enabled" | "hasLocalPassword"> | null>(null);
+  const [user, setUser] = useState<Pick<UserDetail, "username" | "enabled" | "hasLocalPassword" | "accessLevel"> | null>(null);
   const [bases, setBases] = useState<Base[]>([]);
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [baseAcronym, setBaseAcronym] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [accessLevel, setAccessLevel] = useState<"ADMINISTRATOR" | "MODERATOR" | "GENERAL">("GENERAL");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -50,16 +52,32 @@ export default function UserDetailPage({
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      management.user(token, userId),
-      management.bases(token, "pageSize=50"),
-    ])
-      .then(([detail, result]) => {
+    const load = async () => {
+      const [detail, firstPage] = await Promise.all([
+        management.user(token, userId),
+        management.bases(token, "page=1&pageSize=50"),
+      ]);
+      const pageCount = Math.ceil(firstPage.total / firstPage.pageSize);
+      const remaining = await Promise.all(
+        Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
+          management.bases(token, `page=${index + 2}&pageSize=50`),
+        ),
+      );
+      return {
+        detail,
+        bases: [
+          ...firstPage.data,
+          ...remaining.flatMap((page) => page.data),
+        ],
+      };
+    };
+    void load()
+      .then(({ detail, bases: availableBases }) => {
         if (!active) return;
         setUser(detail);
         setBases([
           ...new Map(
-            [...result.data, ...(detail.base ? [detail.base] : [])].map((base) => [base.code, base]),
+            [...availableBases, ...(detail.base ? [detail.base] : [])].map((base) => [base.code, base]),
           ).values(),
         ]);
         setUsername(detail.username);
@@ -67,6 +85,7 @@ export default function UserDetailPage({
         setEmail(detail.email || "");
         setBaseAcronym(detail.base?.code ?? null);
         setEnabled(detail.enabled);
+        setAccessLevel(detail.accessLevel ?? "GENERAL");
       })
       .catch((reason) => {
         if (active)
@@ -116,13 +135,15 @@ export default function UserDetailPage({
         email: email.trim() || null,
         baseAcronym,
         enabled,
+        accessLevel,
       });
-      setUser({ ...user, username: updated.username, enabled: updated.enabled });
+      setUser({ ...user, username: updated.username, enabled: updated.enabled, accessLevel: updated.accessLevel });
       setUsername(updated.username);
       setFullName(updated.fullName || "");
       setEmail(updated.email || "");
       setBaseAcronym(updated.baseAcronym);
       setEnabled(updated.enabled);
+      setAccessLevel(updated.accessLevel);
       setSaved(true);
     } catch (reason) {
       if (enabled !== user?.enabled) setEnabled(user?.enabled ?? false);
@@ -179,11 +200,6 @@ export default function UserDetailPage({
           {t("Edit user")}
         </Text>
         </Group>
-        {user && (
-          <Text size="sm" c="dimmed">
-            {user.username}
-          </Text>
-        )}
       </Group>
       {error && (
         <Alert color="red" role="alert" icon={<CircleAlert size={18} aria-hidden="true" />}>
@@ -196,7 +212,10 @@ export default function UserDetailPage({
         </Alert>
       )}
       {loading ? (
-        <Text role="status">{t("Loading")}</Text>
+        <Stack gap="sm" role="status" aria-busy="true" aria-label={t("Loading")}>
+          <Skeleton height={28} width="35%" />
+          <Skeleton height={190} />
+        </Stack>
       ) : (
         user && (
           <Paper withBorder p="lg" className="settings-panel">
@@ -237,6 +256,7 @@ export default function UserDetailPage({
                 className="settings-form-wide"
                 leftSection={<Building2 size={16} aria-hidden="true" />}
                 label={t("Base")}
+                description={t("Changing the Base takes effect after you save.")}
                 clearable
                 searchable
                 data={bases.map((base) => ({
@@ -245,6 +265,17 @@ export default function UserDetailPage({
                 }))}
                 value={baseAcronym}
                 onChange={setBaseAcronym}
+              />
+              <Select
+                className="settings-form-wide"
+                label={t("Access level")}
+                value={accessLevel}
+                data={[
+                  { value: "ADMINISTRATOR", label: t("Administrator") },
+                  { value: "MODERATOR", label: t("Moderator") },
+                  { value: "GENERAL", label: t("General user") },
+                ]}
+                onChange={(value) => value && setAccessLevel(value as typeof accessLevel)}
               />
               </div>
               <div className="settings-access-row">
@@ -331,10 +362,11 @@ export default function UserDetailPage({
                 setConfirmPassword(event.currentTarget.value)
               }
             />
-            <Group justify="end">
+            <Group justify="end" className="dialog-actions">
               <Button
                 type="button"
                 variant="default"
+                leftSection={<X size={16} aria-hidden="true" />}
                 onClick={() => setPasswordDialog(false)}
                 disabled={saving}
               >

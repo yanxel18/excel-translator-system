@@ -47,6 +47,18 @@ export async function validateWorkbookOutput(
     );
     const originalNames = fileNames(originalZip);
     const outputNames = fileNames(outputZip);
+    const [originalWorkbookXml, outputWorkbookXml] = await Promise.all([
+      originalZip.file("xl/workbook.xml")!.async("string"),
+      outputZip.file("xl/workbook.xml")!.async("string"),
+    ]);
+    if (originalWorkbookXml !== outputWorkbookXml) {
+      validateWorkbookCalculationSettings(outputWorkbookXml);
+      assert(
+        normalizeCalculationSettings(originalWorkbookXml) ===
+          normalizeCalculationSettings(outputWorkbookXml),
+        "workbook structure changed outside calculation settings",
+      );
+    }
     const originalDrawings = await drawingReferences(
       originalZip,
       originalWorksheets,
@@ -75,13 +87,57 @@ export async function validateWorkbookOutput(
       allowedChanges.add(original.relationships);
       const before = await originalZip.file(original.part)!.async("string");
       const after = await outputZip.file(output.part)!.async("string");
+      validateShapeTextAutoFit(after);
       const stripText = (xml: string) =>
         xml
           .replace(
             /(<(?:[\w.-]+:)?t(?:\s[^>]*)?>)[\s\S]*?(<\/(?:[\w.-]+:)?t\s*>)/g,
             "$1$2",
           )
-          .replace(/ xml:space="preserve"/g, "");
+          .replace(
+            /<((?:[A-Za-z_][\w.-]*:)?bodyPr)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g,
+            (_body, name: string, rawAttributes: string, rawChildren?: string) => {
+              const attributes = rawAttributes.replace(
+                /\s+(?:horzOverflow|vertOverflow|wrap)=(['"])[^'"]*\1/g,
+                "",
+              );
+              const prefix = name.includes(":") ? `${name.split(":")[0]}:` : "";
+              const autoFitElements = new RegExp(
+                `<${prefix}(?:noAutofit|normAutofit|spAutoFit)\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/${prefix}(?:noAutofit|normAutofit|spAutoFit)\\s*>)`,
+                "g",
+              );
+              const children = (rawChildren ?? "").replace(autoFitElements, "");
+              return children.trim()
+                ? `<${name}${attributes}>${children}</${name}>`
+                : `<${name}${attributes}/>`;
+            },
+          )
+          .replace(/ xml:space="preserve"/g, "")
+          .replace(
+            /<((?:[A-Za-z_][\w.-]*:)?(?:twoCellAnchor|oneCellAnchor|absoluteAnchor))\b[^>]*>[\s\S]*?<\/\1\s*>/g,
+            (anchor) =>
+              /<(?:[\w.-]+:)?grpSp\b/.test(anchor)
+                ? anchor
+                : anchor
+                    .replace(/(\bcy=(['"]))\d+\2/g, "$1$2")
+                    .replace(
+                      /(<(?:[\w.-]+:)?to\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?to\s*>)/,
+                      (to) =>
+                        to.replace(
+                          /(<(?:[\w.-]+:)?(row|rowOff)\b[^>]*>)-?\d+/g,
+                          "$1",
+                        ),
+                    ),
+          );
+      const heights = (xml: string) =>
+        [...xml.matchAll(/<(?:[\w.-]+:)?xfrm\b[^>]*>[\s\S]*?\bcy=(['"])(\d+)\1/g)].map(
+          (match) => Number(match[2]),
+        );
+      const beforeHeights = heights(before);
+      assert(
+        heights(after).every((height, index) => height >= (beforeHeights[index] ?? 0)),
+        "drawing geometry or formatting changed",
+      );
       assert(
         stripText(before) === stripText(after),
         "drawing geometry or formatting changed",
@@ -125,6 +181,7 @@ export async function validateWorkbookOutput(
 
     for (const part of originalNames) {
       if (
+        part === "xl/workbook.xml" ||
         part === "xl/sharedStrings.xml" ||
         selectedParts.has(part) ||
         allowedChanges.has(part)
@@ -157,6 +214,50 @@ export async function validateWorkbookOutput(
     const detail =
       error instanceof Error ? error.message : "unknown validation error";
     throw new Error(`Generated workbook failed OOXML validation: ${detail}`);
+  }
+}
+
+function validateWorkbookCalculationSettings(xml: string): void {
+  const calculationProperties =
+    /<(?:[A-Za-z_][\w.-]*:)?calcPr\b([^>]*?)(?:\/>|>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?calcPr\s*>)/.exec(
+      xml,
+    )?.[1] ?? "";
+  assert(
+    /\bcalcMode="auto"/.test(calculationProperties) &&
+      /\bfullCalcOnLoad="1"/.test(calculationProperties) &&
+      /\bforceFullCalc="1"/.test(calculationProperties),
+    "workbook does not request automatic formula recalculation",
+  );
+}
+
+function normalizeCalculationSettings(xml: string): string {
+  return xml.replace(
+    /<((?:[A-Za-z_][\w.-]*:)?calcPr)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g,
+    (_element, name: string, attributes: string, children?: string) => {
+      const normalizedAttributes = attributes.replace(
+        /\s+(?:calcMode|fullCalcOnLoad|forceFullCalc)=(['"])[^'"]*\1/g,
+        "",
+      );
+      if (!normalizedAttributes.trim() && !children?.trim()) return "";
+      return children === undefined
+        ? `<${name}${normalizedAttributes}/>`
+        : `<${name}${normalizedAttributes}>${children}</${name}>`;
+    },
+  );
+}
+
+function validateShapeTextAutoFit(xml: string): void {
+  for (const [, name, attributes, children = ""] of xml.matchAll(
+    /<((?:[A-Za-z_][\w.-]*:)?bodyPr)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g,
+  )) {
+    const prefix = name.includes(":") ? `${name.split(":")[0]}:` : "";
+    assert(
+      /\bwrap="square"/.test(attributes) &&
+        /\bhorzOverflow="overflow"/.test(attributes) &&
+        /\bvertOverflow="overflow"/.test(attributes) &&
+        new RegExp(`<${prefix}spAutoFit\\s*\\/>`).test(children),
+      "drawing text body is missing automatic shape sizing options",
+    );
   }
 }
 

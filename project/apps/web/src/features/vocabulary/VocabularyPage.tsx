@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ActionIcon,
-  Anchor,
   Badge,
   Box,
-  Breadcrumbs,
   Button,
   Center,
   Divider,
@@ -24,11 +22,12 @@ import {
 import {
   ArrowRight,
   BookOpen,
-  ChevronRight,
   Languages,
   Pencil,
   Plus,
+  Save,
   Trash2,
+  X,
 } from "lucide-react";
 import ApiService, {
   Language,
@@ -39,7 +38,7 @@ import { LANGUAGE_OPTIONS, languageName } from "../shared/language-options";
 import { useLocale } from "../shared/LocaleProvider";
 import "./VocabularyPage.css";
 
-export default function VocabularyPage({ token }: { token: string }) {
+export default function VocabularyPage({ token, canEdit = true, canCreate = canEdit }: { token: string; canEdit?: boolean; canCreate?: boolean }) {
   const { t } = useLocale();
   const [groups, setGroups] = useState<VocabularyGroup[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
@@ -202,29 +201,21 @@ export default function VocabularyPage({ token }: { token: string }) {
 
   return (
     <Stack gap="lg" className="vocabulary-page">
-      <Breadcrumbs separator={<ChevronRight size={14} />}>
-        <Anchor
-          href={import.meta.env.BASE_URL}
-          size="sm"
-          c="dimmed"
-          underline="hover"
-        >
-          {t("Workspace")}
-        </Anchor>
-        <Text size="sm">{t("Vocabulary")}</Text>
-      </Breadcrumbs>
       <Group justify="space-between" align="end" className="vocabulary-heading">
         <Box>
-          <Text component="h1" fz="h1" fw={700}>
-            {t("Vocabulary")}
-          </Text>
+          <Group gap="xs" wrap="nowrap" align="center">
+            <span className="vocabulary-title-icon"><Languages size={20} aria-hidden="true" /></span>
+            <Text component="h2" fz="xl" fw={700} m={0}>
+              {t("Vocabulary")}
+            </Text>
+          </Group>
           <Text c="dimmed" mt={4}>
             {t(
               "Keep product names and specialist terms consistent in translation.",
             )}
           </Text>
         </Box>
-        <Button
+        {canCreate && <Button
           leftSection={<Plus size={16} />}
           onClick={() =>
             setGroupDraft({
@@ -236,7 +227,7 @@ export default function VocabularyPage({ token }: { token: string }) {
           }
         >
           {t("New group")}
-        </Button>
+        </Button>}
       </Group>
       {error && (
         <Paper withBorder radius="md" p="sm" bg="red.0">
@@ -311,7 +302,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                         <Text fw={650} truncate style={{ minWidth: 0, flex: "0 1 auto" }}>
                           {group.name}
                         </Text>
-                        <Tooltip label={t("Edit group")}>
+                        {(group.canEdit ?? canEdit) && <Tooltip label={t("Edit group")}>
                           <ActionIcon
                             variant="subtle"
                             aria-label={t("Edit group")}
@@ -328,7 +319,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                           >
                             <Pencil size={16} aria-hidden="true" />
                           </ActionIcon>
-                        </Tooltip>
+                        </Tooltip>}
                       </Group>
                       <Group
                         gap={6}
@@ -349,7 +340,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                       </Group>
                     </Box>
                   </Group>
-                  <Group gap={4} wrap="nowrap" className="vocabulary-group-actions">
+                  {(group.canEdit ?? canEdit) && <Group gap={4} wrap="nowrap" className="vocabulary-group-actions">
                     <Tooltip label={t("Add term")}>
                       <ActionIcon
                         variant="light"
@@ -373,7 +364,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                         <Trash2 size={16} aria-hidden="true" />
                       </ActionIcon>
                     </Tooltip>
-                  </Group>
+                  </Group>}
                 </Group>
                 {group.description && (
                   <Text size="sm" c="dimmed" className="vocabulary-description">
@@ -428,7 +419,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                               </Badge>
                             </Table.Td>
                             <Table.Td>
-                              <Group gap={4} wrap="nowrap" justify="flex-end">
+                              {(group.canEdit ?? canEdit) && <Group gap={4} wrap="nowrap" justify="flex-end">
                                 <Button
                                   size="xs"
                                   variant="subtle"
@@ -453,7 +444,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                                 >
                                   {t("Remove")}
                                 </Button>
-                              </Group>
+                              </Group>}
                             </Table.Td>
                           </Table.Tr>
                         ))}
@@ -482,7 +473,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                   "Create a language pair group, then add terms to protect them during translation.",
                 )}
               </Text>
-              <Button
+              {canCreate && <Button
                 onClick={() =>
                   setGroupDraft({
                     name: "",
@@ -493,7 +484,7 @@ export default function VocabularyPage({ token }: { token: string }) {
                 }
               >
                 {t("Create vocabulary group")}
-              </Button>
+              </Button>}
             </Stack>
           </Center>
         </Paper>
@@ -566,11 +557,12 @@ export default function VocabularyPage({ token }: { token: string }) {
                 {t("Choose two different languages.")}
               </Text>
             )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={() => setGroupDraft(null)}>
+            <Group justify="flex-end" className="dialog-actions">
+              <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={() => setGroupDraft(null)}>
                 {t("Cancel")}
               </Button>
               <Button
+                leftSection={<Save size={16} aria-hidden="true" />}
                 onClick={() => void saveGroup()}
                 loading={busy}
                 disabled={
@@ -618,11 +610,12 @@ export default function VocabularyPage({ token }: { token: string }) {
               }
               required
             />
-            <Group justify="flex-end">
-              <Button variant="default" onClick={() => setEntryDraft(null)}>
+            <Group justify="flex-end" className="dialog-actions">
+              <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={() => setEntryDraft(null)}>
                 {t("Cancel")}
               </Button>
               <Button
+                leftSection={entryDraft.entry ? <Save size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
                 onClick={() => void saveEntry()}
                 loading={busy}
                 disabled={
@@ -643,11 +636,12 @@ export default function VocabularyPage({ token }: { token: string }) {
       >
         <Stack>
           <Text size="sm">{pendingRemoval?.message}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setPendingRemoval(null)}>
+          <Group justify="flex-end" className="dialog-actions">
+            <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={() => setPendingRemoval(null)}>
               {t("Cancel")}
             </Button>
             <Button
+              leftSection={<Trash2 size={16} aria-hidden="true" />}
               color="red"
               loading={busy}
               onClick={() => void pendingRemoval?.remove()}

@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-html-reset-email', 'Refresh password reset emails', 'Password reset emails now have a clear, styled reset button while retaining a plain-text version and the configured localized messages.', '2026-12-05T11:49:14.000Z') ON CONFLICT ("id") DO NOTHING;

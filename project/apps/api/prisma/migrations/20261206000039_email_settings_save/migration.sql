@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-email-settings-save', 'Fix saving email settings', 'Email settings can now be saved without the unexpected-field error caused by the saved-password indicator.', '2026-12-05T11:33:30.000Z') ON CONFLICT ("id") DO NOTHING;

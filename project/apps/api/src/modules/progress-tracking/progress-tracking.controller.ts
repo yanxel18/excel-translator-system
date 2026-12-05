@@ -14,6 +14,7 @@ import { uuid } from "../../common/management-validation";
 import { JwtAuthGuard } from "../authentication/jwt-auth.guard";
 import { PrismaService } from "../persistence/prisma.service";
 import { ProgressTrackingService } from "./progress-tracking.service";
+import { AccessPolicyService } from "../access-control/access-policy.service";
 
 @Controller("progress")
 @UseGuards(JwtAuthGuard)
@@ -21,6 +22,7 @@ export class ProgressTrackingController {
   constructor(
     private readonly progressTrackingService: ProgressTrackingService,
     private readonly prisma: PrismaService,
+    private readonly policies: AccessPolicyService,
   ) {}
 
   private async ownedJob(id: string, req: Request): Promise<string> {
@@ -40,6 +42,7 @@ export class ProgressTrackingController {
     @Req() req: Request,
     @Body() progressData: unknown,
   ) {
+    await this.policies.require(String((req as any).user?.userId), "jobs");
     const jobId = await this.ownedJob(id, req);
     if (
       !progressData ||
@@ -57,6 +60,7 @@ export class ProgressTrackingController {
 
   @Get(":jobId")
   async getProgress(@Param("jobId") id: string, @Req() req: Request) {
+    await this.policies.require(String((req as any).user?.userId), "jobs");
     const jobId = await this.ownedJob(id, req);
     return (
       this.progressTrackingService.getProgress(jobId) || {
@@ -67,6 +71,7 @@ export class ProgressTrackingController {
 
   @Post(":jobId/recover")
   async recoverProgress(@Param("jobId") id: string, @Req() req: Request) {
+    await this.policies.require(String((req as any).user?.userId), "jobs");
     const jobId = await this.ownedJob(id, req);
     return (
       this.progressTrackingService.recoverProgress(jobId) || {

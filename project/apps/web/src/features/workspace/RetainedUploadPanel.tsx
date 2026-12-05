@@ -4,12 +4,13 @@ import type { RetainedUploadView } from "./useRetainedUpload";
 
 interface Props {
   upload: RetainedUploadView;
+  canResume: boolean;
   onPause: () => void;
   onResume: () => void;
   onCancel: () => void;
 }
 
-export default function RetainedUploadPanel({ upload, onPause, onResume, onCancel }: Props) {
+export default function RetainedUploadPanel({ upload, canResume, onPause, onResume, onCancel }: Props) {
   const { t } = useLocale();
   if (upload.phase === "idle" || upload.phase === "complete") return null;
   const labels = {
@@ -60,7 +61,7 @@ export default function RetainedUploadPanel({ upload, onPause, onResume, onCance
           {["transferring", "validating", "waiting-network", "waiting-busy"].includes(upload.phase) && (
             <Button variant="default" onClick={onPause}>{t("Pause upload")}</Button>
           )}
-          {(upload.phase === "paused" || (upload.phase === "error" && upload.record)) && (
+          {canResume && (upload.phase === "paused" || (upload.phase === "error" && upload.record)) && (
             <Button onClick={onResume}>{t("Resume upload")}</Button>
           )}
           {upload.record && ["transferring", "validating", "waiting-network", "waiting-busy", "paused", "error"].includes(upload.phase) && (

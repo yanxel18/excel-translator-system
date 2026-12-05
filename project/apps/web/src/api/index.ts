@@ -17,6 +17,7 @@ export const ApiService = {
 };
 export type {
   ChangelogEntry,
+  AccessCapabilities,
   ChangelogPage,
   HistoryPage,
   Job,

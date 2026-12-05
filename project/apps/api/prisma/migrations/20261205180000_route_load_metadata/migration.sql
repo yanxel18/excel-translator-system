@@ -1,0 +1,2 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt")
+VALUES ('changelog-20261205-route-load-metadata', 'Show route loading and page metadata', 'Navigation keeps pages in place while a loading skeleton and progress bar appear. User detail pages show skeletons while loading, and private application pages include clear search and social metadata labels.', '2026-12-05T09:00:00.000Z') ON CONFLICT ("id") DO NOTHING;

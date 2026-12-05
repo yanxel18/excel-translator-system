@@ -11,6 +11,7 @@ import {
 import { Request } from "express";
 import { strictObject } from "../../common/management-validation";
 import { AdminAuthGuard } from "../authentication/admin-auth.guard";
+import { AccessPolicyService } from "../access-control/access-policy.service";
 import { JwtAuthGuard } from "../authentication/jwt-auth.guard";
 import { MaintenanceScheduleInput, MaintenanceService } from "./maintenance.service";
 
@@ -121,11 +122,12 @@ export class MaintenanceAdminController {
 @Controller("maintenance-notice")
 @UseGuards(JwtAuthGuard)
 export class MaintenanceNoticeController {
-  constructor(private readonly maintenance: MaintenanceService) {}
+  constructor(private readonly maintenance: MaintenanceService, private readonly policies: AccessPolicyService) {}
 
   @Get()
   @Header("Cache-Control", "no-store")
-  getActiveNotice() {
+  async getActiveNotice(@Req() request: Request & { user: { userId: string } }) {
+    await this.policies.require(request.user.userId, "notices");
     return this.maintenance.getActiveNotice();
   }
 }

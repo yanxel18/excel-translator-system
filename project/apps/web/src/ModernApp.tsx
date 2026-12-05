@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDisclosure } from "@mantine/hooks";
 import Keycloak from "keycloak-js";
 import ApiService, {
+  type AccessCapabilities,
   type Job,
   type OidcPublicConfig,
   type UserProfile,
@@ -9,6 +10,8 @@ import ApiService, {
 } from "./api";
 import { SESSION_EXPIRED_EVENT, SessionExpiredError } from "./api/client";
 import NotificationsPage from "./features/notifications/NotificationsPage";
+import FirstInstall from "./features/auth/FirstInstall";
+import PasswordResetScreen from "./features/auth/PasswordResetScreen";
 import LoginScreen from "./features/auth/LoginScreen";
 import { validPublicConfig } from "./features/auth/oidc-config";
 import {
@@ -33,6 +36,11 @@ import { useBrowserTitle } from "./features/app-shell/useBrowserTitle";
 import { useUnreadNotificationCount } from "./features/notifications/useUnreadNotificationCount";
 import "./ModernApp.css";
 
+const DENIED_CAPABILITIES: AccessCapabilities = {
+  createJobs: false, jobs: false, vocabularyRead: false, vocabularyCreate: false,
+  vocabularyEdit: false, systemAdmin: false, systemSettings: false, profile: false, notices: false,
+};
+
 export default function ModernApp() {
   const [token, setToken] = useState(
     () => localStorage.getItem("excel-translator-token") || "",
@@ -43,7 +51,7 @@ export default function ModernApp() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [selectedNotificationId, setSelectedNotificationId] =
     useState<string>();
-  const { view, page, search, navigate: setView } = useAppRoute();
+  const { view, page, search, routePending, navigate: setView } = useAppRoute();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileToken, setProfileToken] = useState("");
@@ -67,14 +75,18 @@ export default function ModernApp() {
   const [oidcReady, setOidcReady] = useState(false);
   const keycloakRef = useRef<Keycloak | null>(null);
   const { t } = useLocale();
-  const workspace = useWorkspaceController(token, t);
-  const unreadCount = useUnreadNotificationCount(token);
+  const capabilities = profileToken === token
+    ? profile?.accessPolicy?.capabilities ?? DENIED_CAPABILITIES
+    : DENIED_CAPABILITIES;
+  const workspace = useWorkspaceController(token, t, capabilities.jobs);
+  const unreadCount = useUnreadNotificationCount(token, capabilities.notices);
   useBrowserTitle(token, view, workspace.jobs, workspace.jobsLoading, unreadCount);
   const retainedUpload = useRetainedUpload(
     token,
     token && profileToken === token ? profile?.id ?? null : null,
     () => workspace.selectFile(null),
     () => void workspace.refresh(),
+    capabilities.createJobs,
   );
   useEffect(() => {
     const expireSession = (event: Event) => {
@@ -333,7 +345,9 @@ export default function ModernApp() {
     setToken("");
   };
 
-  if (!token)
+  if (!token) {
+    if (window.location.pathname.replace(/\/$/, "").endsWith("/password-reset")) return <PasswordResetScreen />;
+    if (oidcConfig?.setupRequired) return <FirstInstall />;
     return (
       <LoginScreen
         sessionExpired={sessionExpired}
@@ -352,6 +366,8 @@ export default function ModernApp() {
       />
     );
 
+  }
+
   const compatibleVocabularyGroups = settingsJob
     ? vocabularyGroups.filter(
         (group) =>
@@ -367,10 +383,21 @@ export default function ModernApp() {
         (group) => group.id === settingsJob.vocabularyGroupId,
       )),
   );
+  const canOpenSystemSettings = capabilities.systemAdmin || capabilities.systemSettings || capabilities.vocabularyRead;
+  const settingsSection = view?.startsWith("settings/users") ? "settings/users" : view;
+  const canOpenCurrentSettings = settingsSection === "settings/vocabulary"
+    ? capabilities.vocabularyRead
+    : settingsSection === "settings/access"
+      ? isAdmin === true && capabilities.systemSettings
+      : settingsSection === "settings/users" || settingsSection === "settings/bases"
+        ? capabilities.systemAdmin
+        : capabilities.systemSettings;
 
   return (
     <AppFrame
+      routePending={routePending}
       isAdmin={isAdmin === true}
+      capabilities={capabilities}
       profile={profile}
       profileLoading={profileLoading}
       profileLoadError={profileLoadError}
@@ -397,9 +424,10 @@ export default function ModernApp() {
           {settingsError}
         </Alert>
       )}
-      {token && profileToken === token && (
+      {token && profileToken === token && (capabilities.createJobs || retainedUpload.view.record) && (
         <RetainedUploadPanel
           upload={retainedUpload.view}
+          canResume={capabilities.createJobs}
           onPause={retainedUpload.pause}
           onResume={retainedUpload.resume}
           onCancel={retainedUpload.cancel}
@@ -408,10 +436,14 @@ export default function ModernApp() {
       {view?.startsWith("settings/") ? (
         isAdmin === null ? (
           <Text role="status">{t("Loading")}</Text>
-        ) : isAdmin ? (
+        ) : canOpenSystemSettings && canOpenCurrentSettings ? (
           <SystemSettings
             token={token}
             section={view}
+            isAdmin={isAdmin}
+            canEditVocabulary={capabilities.vocabularyEdit}
+            canCreateVocabulary={capabilities.vocabularyCreate}
+            capabilities={capabilities}
             search={search}
             onNavigate={setView}
           />
@@ -446,6 +478,8 @@ export default function ModernApp() {
             if (workspace.file) retainedUpload.start(workspace.file);
           }}
           uploadDisabled={!profile || profileToken !== token || retainedUpload.view.phase === "checking"}
+          canCreateJobs={capabilities.createJobs}
+          canAccessJobs={capabilities.jobs}
           uploadInProgress={!["idle", "complete"].includes(retainedUpload.view.phase) &&
             !(retainedUpload.view.phase === "error" && !retainedUpload.view.record)}
           onRefresh={() => void workspace.refresh()}
@@ -461,19 +495,23 @@ export default function ModernApp() {
           onConfigure={(job) => void openJobSettings(job)}
         />
       ) : view === "notifications" ? (
-        <NotificationsPage token={token} selectedId={selectedNotificationId} />
+        capabilities.notices
+          ? <NotificationsPage token={token} selectedId={selectedNotificationId} />
+          : <Alert color="red">{t("This capability is disabled by access policy.")}</Alert>
       ) : view === "vocabulary" ? (
-        <VocabularyPage token={token} />
+        capabilities.vocabularyRead
+          ? <VocabularyPage token={token} canEdit={capabilities.vocabularyEdit} canCreate={capabilities.vocabularyCreate} />
+          : <Alert color="red">{t("This capability is disabled by access policy.")}</Alert>
       ) : view === "history" ? (
-        <HistoryPage
-          token={token}
-          page={page}
-          search={search}
-          onQueryChange={(params) => setView("history", undefined, params)}
-        />
+        capabilities.jobs
+          ? <HistoryPage token={token} page={page} search={search} onQueryChange={(params) => setView("history", undefined, params)} />
+          : <Alert color="red">{t("This capability is disabled by access policy.")}</Alert>
       ) : view === "profile" ? (
         <ProfilePage
           token={token}
+          canEditProfile={capabilities.profile}
+          canAccessJobs={capabilities.jobs}
+          canCreateJobs={capabilities.createJobs}
           search={search}
           onTabChange={(tab) => {
             const params = new URLSearchParams(search);

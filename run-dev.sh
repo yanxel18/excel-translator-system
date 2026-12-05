@@ -1,8 +1,4 @@
 #!/bin/bash
 
-echo "Starting Excel Translator development environment..."
-
-# Build and start the containers
-docker compose up --build
-
-echo "Development environment is ready!"
+cd "$(dirname "$0")" || exit 1
+exec npm run dev

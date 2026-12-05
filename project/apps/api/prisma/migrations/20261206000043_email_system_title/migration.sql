@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-email-system-title', 'Match email branding to the app title', 'Password-reset emails now use the configured system title instead of a fixed product name.', '2026-12-05T11:51:33.000Z') ON CONFLICT ("id") DO NOTHING;
