@@ -13,6 +13,7 @@ import ApiService, { type ChangelogEntry } from "../../api";
 import { useLocale } from "../shared/LocaleProvider";
 
 const initialHistory: ChangelogEntry[] = [
+  { id: "changelog-20261205-security-review-findings", title: "Record the defensive security review", details: "The security review documents two medium-risk authentication findings: public reset-link configurations that permit HTTP, and API sessions that remain valid after sign-out. It records recommended remediation and unverified areas; no security fixes are claimed.", publishedAt: "2026-12-05T13:57:03.000Z" },
   {
     id: "changelog-20261118-background-translation-verification-v7",
     title: "Started translations continue in the background",
