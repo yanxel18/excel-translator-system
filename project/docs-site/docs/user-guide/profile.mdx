@@ -1,0 +1,69 @@
+---
+title: Profile and account details
+description: Review your translation activity, update contact details, and change an eligible local password.
+---
+
+# Profile and account details
+
+Open **Profile** from the account menu. The profile and translation activity are scoped to the signed-in user. An authorized administrator may also see system identity-provider settings in **Account details**. Available actions depend on the effective access policy: **Update own profile** controls editing, **Create translation jobs** controls **New translation**, and **Access translation jobs** controls translation activity.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-profile.png">
+    <img src="/excel-convert-docs/img/user-guide-profile.png" alt="Annotated profile overview. Numbers identify Edit info, the Overview and Account details tabs, and translation activity summaries." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-profile-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic account and job data. Select the image to view it at full size. 1: edit profile; 2: profile tabs; 3: activity and usage summary.</figcaption>
+</figure>
+
+## Review activity
+
+The **Overview** tab summarizes total workbooks, completed and in-progress jobs, and jobs needing attention. It also shows recorded translation usage, activity over the last seven days, status counts, and recent jobs. Usage is available for completed jobs only; estimated tokens are not model billing or exact token counts. Scroll to review the lower activity panels.
+
+The job and usage information is scoped to your account. If the activity area fails to load, use the displayed error to distinguish it from an empty history; check API connectivity and open [Translation history](./translation-history) to review individual jobs.
+
+## Update account details
+
+Select **Edit info**. The page opens **Account details** in edit mode:
+
+1. **Username** is read-only and cannot be changed here.
+2. Update **Full name** (up to 50 characters) and **Email** (up to 254 characters).
+3. Select **Save changes**. The control is disabled until there is a valid change. A success message appears after saving; an API or validation error appears on the form.
+4. Select **Cancel** to discard unsaved profile edits.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-profile-account.png">
+    <img src="/excel-convert-docs/img/user-guide-profile-account.png" alt="Annotated account details in edit mode. Numbers identify the Account details tab, read-only username, editable full-name and email fields, and profile save controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-profile-account-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic profile data. The screenshot is in edit mode; Save changes is disabled until a field is changed. 1: Account details; 2: read-only username; 3: editable contact fields; 4: cancel and save controls.</figcaption>
+</figure>
+
+## Change a local password
+
+The **Change password** form is available only when the account has a local password and is allowed to change it. Enter the current password, a new password of 12–128 characters, and the confirmation. After success, sign in again to continue. OIDC-only accounts should contact their administrator or identity provider; use [password recovery](./system-settings) when a local password cannot be used.
+
+An administrator with the **Configure system settings** capability may also see identity-provider settings in the Account details tab. Those controls are conditional; user profile edits do not change another account's access level or Base.
+
+## Troubleshooting
+
+- **Edit info is not available:** the role's **Update own profile** capability may be disabled. Ask an administrator to review the access policy.
+- **Save changes is disabled:** make a valid change to the full name or email. Keep the name within 50 characters and use a valid email address.
+- **Profile or activity will not load:** retry after confirming the session and API are available. Activity can be unavailable independently of account details.
+- **Password assistance is shown instead of a form:** the account does not have an eligible local password or cannot change it here. Contact the administrator or identity provider.
+- **Password change fails:** verify the current password and that the new password and confirmation match and meet the displayed length requirement.
+
+```mermaid
+flowchart TD
+  A[Open Profile] --> B{Choose a tab}
+  B -->|Overview| C[Review own translation and usage summaries]
+  B -->|Account details| D{Profile edit allowed?}
+  D -->|No| E[Read account details]
+  D -->|Yes| F[Edit full name or email]
+  F --> G{Valid change?}
+  G -->|No| F
+  G -->|Yes| H[Save profile]
+  H --> I{Local password form available?}
+  I -->|No| J[Use administrator or identity-provider help]
+  I -->|Yes| K[Verify current password and enter new password twice]
+  K --> L[Save password and sign in again]
+```

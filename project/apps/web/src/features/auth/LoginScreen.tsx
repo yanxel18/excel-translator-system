@@ -29,6 +29,7 @@ export default function LoginScreen({
   oidcBusy = false,
   oidcError = "",
   sessionExpired = false,
+  logoutFailed = false,
 }: {
   onLogin: (username: string, password: string) => Promise<void>;
   mode: AuthenticationMode | null;
@@ -39,6 +40,7 @@ export default function LoginScreen({
   oidcBusy?: boolean;
   oidcError?: string;
   sessionExpired?: boolean;
+  logoutFailed?: boolean;
 }) {
   const { locale, setLocale, t } = useLocale();
   const [username, setUsername] = useState("");
@@ -115,6 +117,11 @@ export default function LoginScreen({
           {sessionExpired && (
             <Alert color="yellow" role="status">
               {t("Your session has expired. Please sign in again.")}
+            </Alert>
+          )}
+          {logoutFailed && (
+            <Alert color="red" role="alert">
+              {t("Your browser signed out, but the server could not revoke this session. Contact an administrator.")}
             </Alert>
           )}
           {mode && mode !== "OIDC" && (

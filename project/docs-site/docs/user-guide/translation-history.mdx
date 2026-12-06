@@ -16,6 +16,14 @@ Translation History lists jobs owned by the signed-in account. The API scopes hi
 
 If there are no rows, the page distinguishes an empty history from a search with no matches. Clear the search before assuming a job is missing.
 
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history.png">
+    <img src="/excel-convert-docs/img/user-guide-history.png" alt="Annotated Translation history table. Numbers identify filename search, workbook rows and status, and page-size control." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic documentation records. Select the image to view it at full size. 1: filename search; 2: job rows and status; 3: rows per page.</figcaption>
+</figure>
+
 ## Preview a workbook
 
 - Select the file name or **Preview source** to open the original workbook in the preview dialog.
@@ -32,6 +40,14 @@ The preview depends on the optional ibisOffice service and browser support. A fa
 - **Delete** opens a confirmation dialog. Confirm only when you intend to remove the history record and both the original and translated artifacts. Processing jobs cannot be deleted from this row action.
 
 Deletion is not reversible. File paths are retained in a cleanup queue if storage removal fails; paths outside the current storage layout require administrator review. If you need the output later, download it before deleting the job. Cleanup failure and recovery checks are still pending.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history-actions.png">
+    <img src="/excel-convert-docs/img/user-guide-history-actions.png" alt="Annotated Translation history row actions. Numbers identify the Actions column, source preview, original download, and delete controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history-actions-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with a synthetic record, horizontally scrolled to show row actions. This image shows the delete control, not the confirmation dialog. 1: Actions; 2: preview; 3: download original; 4: delete.</figcaption>
+</figure>
 
 ## Read statuses and usage
 
@@ -61,6 +77,4 @@ flowchart TD
   I --> J[Delete history and attempt file cleanup]
 ```
 
-## Screenshot status
-
-Annotated screenshots for search, preview, pagination, and delete confirmation are not yet available. The controls listed above reflect the current page implementation; capture and verify screenshots before treating the guide as a visual walkthrough.
+The screenshots use synthetic data and show the English interface. The delete confirmation dialog is intentionally not pictured; review its job name and file-removal warning before confirming.

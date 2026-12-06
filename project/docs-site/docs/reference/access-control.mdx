@@ -16,14 +16,61 @@ An administrator can configure the capabilities assigned to administrator, moder
 | View vocabulary | On | On | On | Base sharing setting applies to non-administrators |
 | Create vocabulary groups | On | On | Off | New groups belong to the creator |
 | Edit or delete vocabulary | On | On | Off | Moderators remain limited to eligible groups in their own Base |
-| Manage users and Bases | On | Off | Off | Administrator scope |
-| Configure system settings | On | Off | Off | Includes access policy and authentication/file/email settings |
+| Manage users and Bases | On | Off | Off | Configurable per role, including assigning account roles |
+| Configure system settings | On | Off | Off | Configurable per role; only administrators can change access policy |
 | Update own profile | On | On | On | Own account only |
 | Read notices and notifications | On | On | On | Active notices and personal notifications |
 
 The **Share vocabulary across Bases** switch defaults to **On**. If an administrator turns it off, non-administrators can read vocabulary only from their own Base. Moderators never see administrator-owned groups. Administrators can read all groups. Vocabulary editing is additionally constrained by group ownership and Base: administrators can edit all groups, while moderators can edit only non-administrator-owned groups in their own Base.
 
 With sharing off, an account without a Base can see its own groups. An unassigned moderator can edit only their own eligible groups. A translation may use a visible group with matching languages; access is checked again when the job starts and runs.
+
+Accounts without a saved access level are treated as general users unless their username is listed in `ADMIN_USERNAMES`, which preserves legacy administrator access and vocabulary protection. An explicitly saved access level takes precedence.
+
+## Authorization decision
+
+Every protected request needs an authenticated identity, an enabled capability for its effective role, and any resource-specific ownership or Base checks. Passing the role check does not grant access to another user's workbook or bypass vocabulary ownership rules.
+
+```mermaid
+flowchart TD
+  A[Protected request reaches API] --> B{Authenticated session?}
+  B -->|No| C[Deny and require sign-in]
+  B -->|Yes| D[Resolve saved role or legacy administrator]
+  D --> E{Capability enabled for role?}
+  E -->|No| F[Deny request]
+  E -->|Yes| G{Resource-specific scope check}
+  G -->|Job| H{Signed-in user owns job?}
+  H -->|No| F
+  H -->|Yes| I[Allow request]
+  G -->|Vocabulary| J[Apply group owner and Base rules]
+  J -->|Not allowed| F
+  J -->|Allowed| I
+  G -->|Other resource| K[Apply resource-specific rule]
+  K -->|Allowed| I
+  K -->|Not allowed| F
+```
+
+## Vocabulary sharing decision
+
+The sharing switch changes cross-Base visibility for non-administrators; it does not remove capability, group-owner, or moderator restrictions. Administrators retain global visibility and group-management access.
+
+```mermaid
+flowchart TD
+  A[User requests a vocabulary group] --> B{Effective role is administrator?}
+  B -->|Yes| C[Allow global visibility]
+  B -->|No| D{Share across Bases enabled?}
+  D -->|No| E[Restrict reads to the user's Base or own groups if unassigned]
+  D -->|Yes| F[Allow cross-Base read visibility]
+  E --> G{View capability and group rules allow access?}
+  F --> G
+  G -->|No| H[Deny or omit the group]
+  G -->|Yes| I[Return group]
+  I --> J{Write action?}
+  J -->|No| K[Read only]
+  J -->|Yes| L{Write capability, owner, and Base checks pass?}
+  L -->|No| H
+  L -->|Yes| M[Apply change]
+```
 
 ## Change the policy
 
@@ -38,6 +85,8 @@ Checkboxes and the sharing switch are disabled while saving, so a pending respon
 
 Administrator access to **Manage users and Bases** and **Configure system settings** is required and cannot be disabled. The API also rejects a policy that removes either capability, protecting the path needed to restore access. Policy updates use a version check; simultaneous edits conflict instead of silently overwriting each other.
 
+Grant user management only to trusted roles: it includes changing account roles. The API prevents the last enabled administrator from being disabled or demoted, including a legacy administrator whose saved role is empty.
+
 ## Errors and recovery
 
 - **Access policy does not load:** confirm the account is an administrator, then reload the page and check API availability.
@@ -45,7 +94,7 @@ Administrator access to **Manage users and Bases** and **Configure system settin
 - **A policy save is rejected:** keep both required administrator capabilities enabled. Correct the matrix and save again.
 - **A section or action is missing or denied:** check the saved policy for that role. If allowed by policy, confirm the user’s account role and Base. Reauthenticate after a user or policy change.
 - **Vocabulary is missing after disabling sharing:** non-administrators see only the groups allowed by their Base and the moderator ownership rule.
-- **The access-policy table is missing:** the legacy fallback applies default permissions, which can re-enable disabled capabilities and cross-Base sharing. Restrict access and restore the policy schema and saved data from a trusted backup before relying on these restrictions. This is an unresolved security risk.
+- **The access-policy table is missing:** protected operations fail instead of applying default permissions. Apply migrations for a new installation; for an existing installation, restore the policy schema and saved data from a trusted backup.
 - **The policy table exists but its policy row is missing:** protected operations fail. Restore the saved policy from a trusted backup.
 
 ```mermaid

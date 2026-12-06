@@ -46,6 +46,13 @@ test("recent history entries match their migrations", () => {
     ["changelog-20261205-security-review", "20261206000062_security_review"],
     ["changelog-20261205-container-test-artifacts", "20261206000063_container_test_artifacts"],
     ["changelog-20261205-docs-return-accessibility", "20261206000064_docs_return_accessibility"],
+    ["changelog-20261205-fail-closed-access-policy", "20261206000065_fail_closed_access_policy"],
+    ["changelog-20261205-secure-reset-links", "20261206000066_secure_reset_links"],
+    ["changelog-20261205-revoke-signed-out-sessions", "20261206000067_revoke_signed_out_sessions"],
+    ["changelog-20261205-legacy-vocabulary-visibility", "20261206000068_legacy_vocabulary_visibility"],
+    ["changelog-20261205-access-recovery-guidance", "20261206000069_access_recovery_and_guidance"],
+    ["changelog-20261205-setup-workbook-guidance", "20261206000070_setup_workbook_guidance"],
+    ["changelog-20261206-workbook-preview-parser", "20261206000071_sheetjs_preview_patch"],
   ]) {
     const entry = history.split("\n").find((line) => line.includes(`id: "${id}"`));
     assert.ok(entry, `Missing built-in history entry ${id}`);

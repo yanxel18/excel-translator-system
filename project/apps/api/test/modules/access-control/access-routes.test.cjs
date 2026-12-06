@@ -37,6 +37,7 @@ const routes = [
 test("HTTP job, profile, notice and progress routes enforce the effective policy before accessing data", async () => {
   const permissions = structuredClone(DEFAULT_ACCESS_POLICY);
   let calls = 0;
+  let policyTableMissing = false;
   const data = new Proxy({}, {
     get: (_target, property) => property === "then" ? undefined : () => {
       calls++;
@@ -45,7 +46,10 @@ test("HTTP job, profile, notice and progress routes enforce the effective policy
   });
   const prisma = {
     user: { findUnique: async () => ({ accessLevel: "GENERAL" }) },
-    accessPolicy: { findUnique: async () => ({ version: 1, permissions }) },
+    accessPolicy: { findUnique: async () => {
+      if (policyTableMissing) throw { code: "P2021", meta: { table: "AccessPolicy" } };
+      return { version: 1, permissions };
+    } },
     translationJob: { findFirst: async ({ where }) => {
       calls++;
       assert.equal(where.ownerId, id);
@@ -96,6 +100,14 @@ test("HTTP job, profile, notice and progress routes enforce the effective policy
       assert.ok(allowed.ok, `${method} ${path}: allowed ${capability}, status ${allowed.status}`);
       await allowed.text();
       assert.ok(calls > 0, `${method} ${path}: permitted operation reached its service`);
+    }
+    policyTableMissing = true;
+    for (const path of ["/history", "/notifications", `/jobs/${id}/preview`]) {
+      calls = 0;
+      const unavailable = await fetch(base + path);
+      assert.equal(unavailable.status, 503, `GET ${path}: missing policy is unavailable`);
+      await unavailable.text();
+      assert.equal(calls, 0, `GET ${path}: no data access without the policy table`);
     }
   } finally {
     await app.close();

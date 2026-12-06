@@ -8,7 +8,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { JwtService } from "@nestjs/jwt";
 import { IdentityProvider } from "../../generated/prisma/client";
 import { PrismaService } from "../persistence/prisma.service";
@@ -19,6 +19,7 @@ import { choice, requiredEmail, strictObject, uuid } from "../../common/manageme
 import { OidcFullNameTooLongException } from "./oidc-full-name.exception";
 import { EmailSettingsService } from "./email-settings.service";
 import { normalizeBasePath } from "../../config/base-path";
+import { effectiveAccessLevel } from "../access-control/access-level";
 
 function passwordResetOrigin(): string {
   const configured = process.env.PASSWORD_RESET_ORIGIN?.trim() ||
@@ -28,6 +29,8 @@ function passwordResetOrigin(): string {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
       url.pathname !== "/" || url.search || url.hash)
     throw new Error("Password reset origin must be a single HTTP(S) origin.");
+  if (url.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname.toLowerCase()))
+    throw new Error("Password reset origin must use HTTPS except on loopback.");
   return url.origin;
 }
 
@@ -68,7 +71,7 @@ export class AuthenticationService {
     return {
       userId: user.id,
       username: user.username,
-      isAdmin: user.accessLevel ? user.accessLevel === "ADMINISTRATOR" : this.isAdmin(user.username),
+      isAdmin: effectiveAccessLevel(user.accessLevel, user.username) === "ADMINISTRATOR",
       signInMethod: "LOCAL",
     };
   }
@@ -85,6 +88,7 @@ export class AuthenticationService {
       sub: user.userId,
       signInMethod: user.signInMethod,
       sessionVersion: persisted.sessionVersion,
+      jti: randomUUID(),
     };
     return {
       access_token: this.jwtService.sign(payload),
@@ -166,6 +170,13 @@ export class AuthenticationService {
     });
     if (!user?.enabled || !user.passwordHash || !user.email || process.env.LOCAL_AUTH_ENABLED !== "true")
       return { sent: true };
+    let origin: string;
+    try {
+      origin = passwordResetOrigin();
+    } catch {
+      this.logger.warn("Password recovery origin is invalid; configure HTTPS except on loopback.");
+      return { sent: true };
+    }
     const now = new Date();
     const recentCount = await this.prisma.passwordResetToken.count({
       where: { userId: user.id, createdAt: { gt: new Date(now.getTime() - 60 * 60 * 1000) } },
@@ -176,7 +187,6 @@ export class AuthenticationService {
     const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
     await this.prisma.passwordResetToken.create({ data: { tokenHash, userId: user.id, expiresAt } });
     try {
-      const origin = passwordResetOrigin();
       const basePath = normalizeBasePath(process.env.BASE_PATH);
       const resetUrl = `${origin}${basePath}/password-reset?token=${encodeURIComponent(token)}`;
       await this.email.sendPasswordReset(user.email, language, resetUrl, user.fullName || user.username);
@@ -226,6 +236,7 @@ export class AuthenticationService {
   }
 
   async verifySession(token: string): Promise<AuthenticatedUser> {
+    await this.requireUnrevokedToken(token);
     let local:
       { sub: string; username: string; sessionVersion?: number; signInMethod?: "LOCAL" | "OIDC" } | undefined;
     try {
@@ -256,15 +267,54 @@ export class AuthenticationService {
         userId: local.sub,
         signInMethod: local.signInMethod,
         username: local.username,
-        isAdmin: user.accessLevel ? user.accessLevel === "ADMINISTRATOR" : this.isAdmin(user.username),
+        isAdmin: effectiveAccessLevel(user.accessLevel, user.username) === "ADMINISTRATOR",
       };
     }
     return this.findOrCreateKeycloakUser(await this.keycloak.verify(token));
   }
 
+  private async requireUnrevokedToken(token: string): Promise<void> {
+    let revoked;
+    try {
+      revoked = await this.prisma.revokedSessionToken.findUnique({
+        where: { tokenHash: createHash("sha256").update(token).digest("hex") },
+      });
+    } catch {
+      this.logger.error("Session revocation store is unavailable.");
+      throw new ServiceUnavailableException("Session validation is temporarily unavailable.");
+    }
+    if (revoked) throw new UnauthorizedException("Session is invalid or expired.");
+  }
+
+  async revokeSession(token: string): Promise<{ success: true }> {
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    // The logout guard verifies this token before its expiration is decoded.
+    const decoded = this.jwtService.decode(token);
+    const expiration = decoded && typeof decoded === "object" ? decoded.exp : undefined;
+    const date = typeof expiration === "number" && Number.isFinite(expiration)
+      ? new Date(expiration * 1000)
+      : null;
+    const expiresAt = date && !Number.isNaN(date.getTime()) ? date : null;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.revokedSessionToken.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+        await tx.revokedSessionToken.upsert({
+          where: { tokenHash },
+          create: { tokenHash, expiresAt },
+          update: {},
+        });
+      });
+    } catch {
+      this.logger.error("Session revocation could not be saved.");
+      throw new ServiceUnavailableException("Session sign-out is temporarily unavailable.");
+    }
+    return { success: true };
+  }
+
   async exchangeKeycloakToken(token: string) {
     if (!token)
       throw new UnauthorizedException("A Keycloak access token is required.");
+    await this.requireUnrevokedToken(token);
     const user = await this.findOrCreateKeycloakUser(
       await this.keycloak.verify(token),
     );
@@ -321,14 +371,6 @@ export class AuthenticationService {
       });
     }
     const username = claims.preferred_username || user.username;
-    return { userId: user.id, username, signInMethod: "OIDC", isAdmin: user.accessLevel ? user.accessLevel === "ADMINISTRATOR" : this.isAdmin(user.username) };
+    return { userId: user.id, username, signInMethod: "OIDC", isAdmin: effectiveAccessLevel(user.accessLevel, user.username) === "ADMINISTRATOR" };
   }
-
-  isAdmin(username: string): boolean {
-    return (process.env.ADMIN_USERNAMES || "")
-      .split(",")
-      .map((name) => name.trim().toLowerCase())
-      .includes(username.toLowerCase());
-  }
-
 }

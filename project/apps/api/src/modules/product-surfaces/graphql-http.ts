@@ -1,4 +1,4 @@
-import { INestApplication } from "@nestjs/common";
+import { INestApplication, ServiceUnavailableException } from "@nestjs/common";
 import { json } from "express";
 import { GraphQLSchemaFactory } from "@nestjs/graphql";
 import { createHandler } from "graphql-http/lib/use/express";
@@ -31,7 +31,9 @@ export async function mountProductSurfacesGraphql(
     try {
       (req as any).user = await authentication.verifySession(token);
       next();
-    } catch {
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException)
+        return res.status(503).json({ message: error.message });
       return res
         .status(401)
         .json({ message: "Session is invalid or expired." });

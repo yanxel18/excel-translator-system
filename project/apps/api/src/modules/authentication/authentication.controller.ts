@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Req,
+  ServiceUnavailableException,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
@@ -115,12 +116,17 @@ export class AuthenticationController {
       const decoded = await this.authService.verifySession(token);
       return { valid: true, user: decoded };
     } catch (error) {
+      if (error instanceof ServiceUnavailableException) throw error;
       return { valid: false, error: error.message };
     }
   }
 
-  @Post("logout") logout() {
-    return { success: true };
+  @Post("logout")
+  @UseGuards(JwtAuthGuard)
+  logout(@Req() req: Request) {
+    const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) throw new UnauthorizedException("A bearer token is required.");
+    return this.authService.revokeSession(token);
   }
 
   @Post("password/change")

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { BadRequestException, ConflictException } = require("@nestjs/common");
+const { BadRequestException, ConflictException, ServiceUnavailableException } = require("@nestjs/common");
 const {
   AccessPolicyService,
   DEFAULT_ACCESS_POLICY,
@@ -38,16 +38,32 @@ test("policy defaults preserve the current role contract and allow configured sh
   assert.equal(policy.vocabularySharingAcrossBases, true);
 });
 
-test("a database that has not applied the policy migration retains the legacy safe defaults", async () => {
-  const { AccessPolicyService } = require("../../../dist/modules/access-control/access-policy.service");
-  const service = new AccessPolicyService({
-    accessPolicy: { findUnique: async () => { throw { code: "P2021", meta: { table: "AccessPolicy" } }; } },
+test("a missing policy table fails closed for protected operations", async () => {
+  for (const meta of [{ table: "AccessPolicy" }, undefined]) {
+    const service = new AccessPolicyService({
+      accessPolicy: { findUnique: async () => { throw { code: "P2021", meta }; } },
+      user: { findUnique: async () => ({ accessLevel: "GENERAL" }) },
+    });
+    for (const operation of [
+      () => service.get(),
+      () => service.allows("GENERAL", "jobs"),
+      () => service.forUser("user-id"),
+      () => service.require("user-id", "vocabularyRead"),
+    ]) {
+      await assert.rejects(operation, (error) =>
+        error instanceof ServiceUnavailableException && /policy/i.test(error.message));
+    }
+  }
+});
+
+test("missing policy rows fail closed and unrelated database errors propagate", async () => {
+  const missing = new AccessPolicyService({ accessPolicy: { findUnique: async () => null } });
+  await assert.rejects(missing.get(), ServiceUnavailableException);
+  const failure = new Error("database unavailable");
+  const unavailable = new AccessPolicyService({
+    accessPolicy: { findUnique: async () => { throw failure; } },
   });
-  const policy = await service.get();
-  assert.equal(policy.roles.GENERAL.createJobs, true);
-  assert.equal(policy.roles.GENERAL.jobs, true);
-  assert.equal(policy.roles.GENERAL.vocabularyRead, true);
-  assert.equal(policy.roles.GENERAL.vocabularyEdit, false);
+  await assert.rejects(unavailable.get(), (error) => error === failure);
 });
 
 test("a valid update persists by version and writes an audit record", async () => {

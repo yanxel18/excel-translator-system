@@ -1,0 +1,55 @@
+---
+title: ローカル開発とデプロイ経路
+description: ネイティブ開発サービスの起動方法と同一オリジンのサブパスを説明します。
+---
+
+# ローカル開発とデプロイ経路
+
+このリポジトリのローカル開発では、各サービスをホスト上のプロセスとして起動します。ルート README に従ってインストールと環境設定を済ませた後、リポジトリルートで `npm run dev` を実行します。PostgreSQL、Nest API の監視モード、Vite、ibisOffice を起動します。ドキュメントサーバーは別途 `npm run docs:dev` で起動します。
+
+このチェックアウトの開発環境では `docker compose up --build -d` を使いません。ネイティブ起動や移行時に、保持している Docker データベースボリュームを削除しないでください。起動したプロジェクトプロセスは、そのプロセスを起動したターミナルで管理します。同じ PostgreSQL クラスターに対する2つ目の管理プロセスは、最初のプロセスを停止せずに失敗します。
+
+## ローカルの経路
+
+| ブラウザーの経路 | サービス |
+|---|---|
+| `http://localhost:5173/excel-convert/` | Vite から配信するアプリ |
+| `http://localhost:5173/api/` | API の `/excel-convert` ベースパスへの Vite プロキシ |
+| `http://localhost:5173/preview/` | ibisOffice ブックプレビュー |
+| `http://localhost:5173/excel-convert-docs/docs/` | 英語 Docusaurus ガイド |
+| `http://localhost:5173/excel-convert-docs/ja/docs/` | 日本語 Docusaurus ガイド |
+| `http://127.0.0.1:3000/excel-convert` | API ヘルスエンドポイント |
+
+アプリケーションデータは PostgreSQL に保存し、翻訳には設定済み Ollama サービスを使用します。Vite オリジンが、ブラウザーからの要求をアプリ、API、プレビュー、ドキュメントの経路に振り分けます。ここに記載したのはローカル開発用の経路であり、公開デプロイではありません。
+
+```mermaid
+flowchart LR
+  D[開発ターミナル: npm run dev] --> P[ネイティブ PostgreSQL]
+  D --> A[Nest API 監視モード]
+  D --> V[localhost:5173 の Vite]
+  D --> I[ibisOffice プレビュー]
+  O[設定済み Ollama] --> A
+  A <--> P
+  B[ブラウザー] -->|/excel-convert/| V
+  B -->|/api/| V
+  V -->|/excel-convert へ書き換え| A
+  B -->|/preview/| V
+  V --> I
+  B -->|/excel-convert-docs/| V
+  Q[別ターミナル: npm run docs:dev] --> R[Docusaurus]
+  V --> R
+```
+
+## 起動と復旧の確認
+
+1. Node.js、PostgreSQL、環境ファイル、Ollama、固定版 ibisOffice アセットについてルート README に従います。認証情報はローカルの環境ファイルに保管し、コミットしないでください。
+2. リポジトリルートで `npm run dev` を実行します。起動元ターミナルを開いたままにし、終了時はそこで Ctrl+C を使用します。
+3. 別のターミナルで `npm run docs:dev` を実行します。
+4. ポート5173の `/excel-convert/` を開き、ポート3000の API ヘルスエンドポイントを確認します。起動時の問題は、起動元ターミナルのサービス出力を確認してください。
+5. API が PostgreSQL に接続できない場合は、ネイティブクラスターと設定済みデータベース URL を確認します。プレビューが利用できない場合は ibisOffice の起動出力とローカルアセットを確認します。復旧のために2つ目のスタックを起動したり、データを削除したりしないでください。
+
+## ホスティング範囲
+
+将来のホスティングでは `/excel-convert/`、`/api/`、`/preview/`、`/excel-convert-docs/` の各経路、認証ヘッダー、アップロードのストリーミング、ダウンロードヘッダーを維持してください。静的アセットもビルド時のプレフィックスで配信する必要があります。アプリとプレビューは認証済みテイルネット内に限定してください。この設定に公開転送や Funnel 経路はありません。
+
+Traefik と本番デプロイは対象外です。このページは検証済みのネイティブ開発手順と経路契約を説明しており、本番デプロイ手順ではありません。サービスを公開する前に、リポジトリのデプロイ文書を参照して承認済みの設計を用意してください。

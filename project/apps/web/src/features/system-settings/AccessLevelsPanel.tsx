@@ -10,8 +10,8 @@ const capabilities = [
   ["vocabularyRead", "View vocabulary", "Read groups allowed by the sharing setting and Base scope."],
   ["vocabularyCreate", "Create vocabulary groups", "Create groups owned by the signed-in user."],
   ["vocabularyEdit", "Edit or delete vocabulary", "Administrators can edit all groups. Other roles are limited to non-administrator groups in their own Base."],
-  ["systemAdmin", "Manage users and Bases", "Administrator-only user and Base administration."],
-  ["systemSettings", "Configure system settings", "Administrator-only sign-in, file, maintenance, email, and access policy settings."],
+  ["systemAdmin", "Manage users and Bases", "Manage user accounts and Bases when enabled for the role."],
+  ["systemSettings", "Configure system settings", "Configure sign-in, file, maintenance, and email settings. Only administrators can change access policy."],
   ["profile", "Update own profile", "Edit the signed-in user's own profile."],
   ["notices", "Read notices and notifications", "Read active notices and personal notifications."],
 ] as const;

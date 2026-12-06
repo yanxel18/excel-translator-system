@@ -5,7 +5,7 @@ description: Current upload validation, storage, ownership, deletion, and recove
 
 # Workbook file handling
 
-This reference separates controls present in the current implementation from the per-user artifact standard that remains planned. It is not a complete security audit.
+This reference describes implemented file handling and identifies the remaining verification and retention work. It is not a complete security audit.
 
 ## Upload path and metadata
 
@@ -15,7 +15,7 @@ Submitted filenames are untrusted metadata. Server-generated identifiers select 
 
 ## Access and deletion
 
-Authenticated ownership checks apply to history, preview, download, and delete operations. An administrator's role does not grant access to another user's workbook artifacts. History deletion removes the job record and its source and translated files; download a needed result first. Do not manually remove storage files while jobs or upload sessions still refer to them.
+Authenticated ownership checks apply to history, preview, download, and delete operations. An administrator's role does not grant access to another user's workbook artifacts. History deletion removes the job record and schedules its source and translated files for cleanup; failed cleanup is retried. Download a needed result first. Do not manually remove storage files while jobs or upload sessions still refer to them.
 
 The upload pipeline validates size and workbook/archive structure, restricts storage names, and applies admission and cleanup controls. Validation includes archive/package checks, but the broader upload, processing, preview, storage, dependency, and recovery audit is still open. Treat these controls as implementation facts, not a certification that all attack paths have passed review.
 
@@ -28,9 +28,11 @@ The upload pipeline validates size and workbook/archive structure, restricts sto
 - A failed or interrupted upload can leave a session requiring cleanup. Current cleanup is bounded and may retain reservation accounting when it cannot safely remove files. Inspect service logs and session status; do not manually clear the reservation or delete an unfamiliar directory.
 - Legacy multipart uploads are not safe to retry automatically after a client receives an unknown completion response. Check history before retrying to avoid duplicate jobs.
 
-## Planned per-user artifact standard
+## Upload snapshots and artifact names
 
-The v9 carry-forward plan calls for immutable upload-time user/Base identifiers, UTC upload time, checksum, lifecycle status, and explicit original/translated artifact naming metadata, plus timestamped collision-safe download names. Those fields and naming behavior are not yet the user-visible standard. Until implemented, do not promise per-Base artifact ownership snapshots, checksums in job history, a retention period, or timestamped download names.
+New uploads capture the user's username and GID, Base ID and code, and UTC capture time, plus a server-computed SHA-256 of the source workbook. Older records can have unknown values. Database protections prevent captured snapshots, hashes, and stored artifact names from being changed. These snapshots are historical metadata, not authorization: access uses the current owner. The owner-scoped job API returns the metadata, but the history page does not display it.
+
+Translation checks a recorded source digest before processing; downloads do not yet recheck it. Stored artifact names include a sanitized filename stem, timestamp, job ID, and original/translated role. The app instead gives translated downloads the shorter language-dependent name described in [Translation history](../user-guide/translation-history); original downloads retain their server name. A retention lifecycle and complete integrity, cleanup, and recovery verification remain open.
 
 ```mermaid
 flowchart TD

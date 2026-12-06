@@ -91,6 +91,9 @@ toggle and user-configurable capability checkboxes are not present yet.
   and the initial technical reference.
 - [x] Configure the locale switcher and repeatable Docusaurus build/typecheck
   commands; verify successful production builds for both `en` and `ja`.
+- [x] Add English/Japanese database architecture, ERD, table designs, and a
+  software/infrastructure bill of materials, checked against the schema and
+  direct-dependency lockfiles.
 - [ ] Complete all Docusaurus module guides with English and Japanese content,
   locale switching, localized navigation, and reproducible build instructions.
 - [ ] Document every user-facing module with prerequisites, roles, steps,
@@ -109,6 +112,8 @@ toggle and user-configurable capability checkboxes are not present yet.
   contributor guidance.
 - [ ] Keep screenshots and button annotations tied to the tested build; verify
   links, Mermaid rendering, English/Japanese content, and screen-reader labels.
+  Automated image and alternative-text checks pass; screen-reader testing and
+  verification of the remaining guides are still open.
 
 ### Direct history UI requests
 
@@ -177,3 +182,10 @@ toggle and user-configurable capability checkboxes are not present yet.
 - The official Docusaurus docs describe site internationalization and locale
   configuration for English/Japanese. Select the maintained release supported
   by the repository’s Node runtime when scaffolding the site.
+- On 2026-12-06, browser-checked nine English and nine Japanese documentation
+  routes, including Mermaid diagrams, with no reported console errors. The
+  earlier image-load check missed blank screenshot backgrounds. A browser regression
+  checks rendered screenshot pixels, overlay alignment, alternative text, and
+  assets in seven guides per language at desktop and mobile widths. Navigation
+  tests and the Docusaurus TypeScript check pass; screen-reader testing remains
+  open.

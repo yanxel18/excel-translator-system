@@ -28,6 +28,14 @@ Open **Access levels**, review the capability descriptions, then select or clear
 
 The system-admin and system-settings capabilities for the administrator role are locked on. The API rejects changes that would remove the last usable administrator path. On a version conflict, reload the Access levels panel, reapply your changes to the latest policy, and save again. The policy affects application navigation and action availability, and the API checks the corresponding capability. Job and vocabulary ownership rules continue to apply.
 
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-access-levels.png">
+    <img src="/excel-convert-docs/img/user-guide-access-levels.png" alt="Annotated Access levels panel. Numbers identify the cross-Base vocabulary sharing switch, capability descriptions, and role permission columns." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-access-levels-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with a synthetic administrator and policy. Select the image to view it at full size. 1: vocabulary sharing; 2: capability descriptions; 3: administrator, moderator, and general-user columns.</figcaption>
+</figure>
+
 ## Configure email and password recovery
 
 The Email settings panel has two tabs. Switching tabs keeps the panel mounted, so unsaved values remain in the form. Changing the application language also preserves unsaved template edits. **Save each tab separately**; leaving System Settings before saving can still discard edits.
@@ -49,6 +57,32 @@ Choose **English**, **Japanese**, or **Chinese**, edit **Email subject** and **E
 In the styled email, `{{resetUrl}}` appears as a reset button. A plain-text version with the full link is also sent for email clients that do not display HTML.
 
 Password recovery applies to eligible local-password accounts. OIDC-only accounts use their identity provider or contact an administrator. In hybrid mode, application email recovery applies only to local-password accounts.
+The deployment's password-reset origin must use HTTPS except for loopback development addresses. An invalid origin prevents delivery; check the API log and deployment configuration.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-email-settings.png">
+    <img src="/excel-convert-docs/img/user-guide-email-settings.png" alt="Annotated Email settings panel. Numbers identify password-reset enablement, SMTP connection fields, sender details, test recipient, and password-reset message tab." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-email-settings-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic settings. Select the image to view it at full size. 1: enable reset email; 2: SMTP host and port; 3: sender details; 4: test recipient and send action; 5: localized message tab.</figcaption>
+</figure>
+
+### Password recovery flow
+
+```mermaid
+flowchart TD
+  A[Select Forgot password?] --> B[Enter email and request a reset link]
+  B --> C{Eligible local-password account?}
+  C -->|No| E[Show privacy-preserving response]
+  C -->|Yes| D[Attempt delivery through configured SMTP]
+  D --> E
+  E --> F{User opens link within 30 minutes?}
+  F -->|No, missing, or expired| G[Request a new link]
+  F -->|Yes| H[Enter and confirm a new password]
+  H --> I{Reset link valid?}
+  I -->|No| G
+  I -->|Yes| J[Save the new password and sign in]
+```
 
 ## Other common changes
 
@@ -82,6 +116,4 @@ flowchart TD
   J --> K[Save changes]
 ```
 
-## Screenshot status
-
-Annotated screenshots for the settings panels have not yet been captured against a verified signed-in build. This guide describes observed control behavior from the current source; it does not claim that screenshots are available.
+Screenshots use synthetic documentation data and English labels. The password-reset diagram describes the recovery path; SMTP credentials and real account details are not included.

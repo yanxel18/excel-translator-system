@@ -57,6 +57,11 @@ or completing it requires create permission.
 - Vocabulary list responses include a `canEdit` value for UI affordances. The
   service also checks write operations; the UI flag is not the security boundary.
 
+Accounts without a saved access level are treated as general users unless
+their username is listed in `ADMIN_USERNAMES`, in which case legacy
+administrator access and vocabulary protection remain in effect. An
+explicitly saved access level takes precedence.
+
 When cross-Base sharing is disabled, non-administrators see groups owned by
 users in their Base, subject to moderator restrictions. An account without a
 Base sees only its own groups. A moderator without a Base can edit only their
@@ -76,14 +81,16 @@ the policy itself also requires an administrator account; administrator access
 to policy and user management cannot be disabled. Vocabulary access follows its
 separate read, create, and edit capabilities and scope rules.
 
-If the migrated policy table exists but its policy row is missing, protected
-operations fail with a service-unavailable error. Restore the saved policy from
-a trusted backup rather than replacing it with defaults. The separate legacy
-fallback for databases where the policy table is missing remains in place. It
-can restore capabilities or cross-Base sharing disabled by a saved policy;
-restrict access and restore the policy schema and saved data from a trusted
-backup before relying on those restrictions. This unresolved risk is documented
-in [the security review](../../SECURITY-REVIEW.md).
+User management includes assigning account roles, so grant it only to trusted
+roles. The last enabled administrator cannot be disabled or demoted. This
+check includes legacy accounts whose unsaved role resolves to administrator;
+an explicitly saved role takes precedence.
+
+If the policy table or its saved policy row is missing, protected operations
+fail with a service-unavailable error rather than restoring default permissions.
+For a new installation, apply the database migrations. For an existing
+installation, restore the policy schema and saved data from a trusted backup
+rather than replacing the saved restrictions with defaults.
 
 ## Enforcement points in source
 

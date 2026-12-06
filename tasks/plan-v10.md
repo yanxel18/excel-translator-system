@@ -114,10 +114,9 @@ Policy edits use a versioned compare-and-swap update and a redacted
 the last Administrator retains user-management and policy-management access.
 The profile API returns the signed-in role's effective capabilities for
 navigation and action visibility. REST and GraphQL authorization retain
-existing owner and Base checks. A known P2021 for the not-yet-created policy
-table falls back to the former safe role defaults to keep legacy General-user
-translation access during migration rollout; other database failures remain
-errors. The focused API tests passed 12/12 and access-policy UI E2E passed 3/3, but exhaustive route/action
+existing owner and Base checks. The earlier fallback for a missing policy table
+has since been removed: a missing table or policy row fails closed, while other
+database failures remain errors. The focused API tests passed 12/12 and access-policy UI E2E passed 3/3, but exhaustive route/action
 coverage and policy persistence across an API restart are still to be
 verified before considering the Phase 5 gate fully closed.
 

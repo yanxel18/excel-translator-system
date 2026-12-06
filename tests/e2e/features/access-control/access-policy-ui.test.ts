@@ -90,6 +90,31 @@ for (const copy of [
   }
 
 for (const copy of [
+  {
+    locale: "en",
+    usersScope: "Manage user accounts and Bases when enabled for the role.",
+    settingsScope: "Configure sign-in, file, maintenance, and email settings. Only administrators can change access policy.",
+  },
+  {
+    locale: "ja",
+    usersScope: "ロールに権限が付与されている場合、ユーザーと拠点を管理します。",
+    settingsScope: "サインイン、ファイル、メンテナンス、メールを設定します。アクセス設定を変更できるのは管理者のみです。",
+  },
+  {
+    locale: "zh",
+    usersScope: "在角色获得权限时管理用户和基地。",
+    settingsScope: "配置登录、文件、维护和邮件设置。只有管理员可以更改访问策略。",
+  },
+] as const) {
+  test(`access descriptions explain configurable and administrator-only scope in ${copy.locale}`, async ({ page }) => {
+    await mockSession(page, { isAdmin: true, capabilities: allCapabilities, locale: copy.locale });
+    await page.goto("/excel-convert/settings/access");
+    await expect(page.getByText(copy.usersScope, { exact: true })).toBeVisible();
+    await expect(page.getByText(copy.settingsScope, { exact: true })).toBeVisible();
+  });
+}
+
+for (const copy of [
   { locale: "ja", share: "拠点間で用語集を共有", save: "アクセス設定を保存", conflict: "別のセッションでアクセス設定が変更されました。このパネルを再読み込みしてから保存してください。" },
   { locale: "zh", share: "跨基地共享词汇表", save: "保存访问策略", conflict: "其他会话已更改访问策略。请重新加载此面板后再保存。" },
 ] as const) {

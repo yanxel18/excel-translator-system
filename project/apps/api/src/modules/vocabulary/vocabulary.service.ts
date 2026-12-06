@@ -10,6 +10,7 @@ import { PrismaService } from "../persistence/prisma.service";
 import { isSupportedLanguagePair } from "../job-management/language-pairs";
 import { requiredText } from "../../common/management-validation";
 import { AccessPolicyService } from "../access-control/access-policy.service";
+import { effectiveAccessLevel } from "../access-control/access-level";
 
 const MAX_GROUP_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
@@ -35,7 +36,7 @@ export class VocabularyService {
   private async actor(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id }, select: { accessLevel: true, baseId: true, username: true } });
     if (!user) throw new NotFoundException("User not found.");
-    return { ...user, accessLevel: user.accessLevel ?? "GENERAL" };
+    return { ...user, accessLevel: effectiveAccessLevel(user.accessLevel, user.username) };
   }
 
   private async canEdit(actorId: string, groupId?: string) {
@@ -44,11 +45,11 @@ export class VocabularyService {
     if (!groupId) return true;
     const group = await this.prisma.vocabularyGroup.findUnique({
       where: { id: groupId },
-      select: { ownerId: true, owner: { select: { accessLevel: true, baseId: true } } },
+      select: { ownerId: true, owner: { select: { accessLevel: true, baseId: true, username: true } } },
     });
     if (!group) throw new NotFoundException("Vocabulary group not found.");
     if (actor.accessLevel === "ADMINISTRATOR") return true;
-    return group.owner.accessLevel !== "ADMINISTRATOR" &&
+    return effectiveAccessLevel(group.owner.accessLevel, group.owner.username) !== "ADMINISTRATOR" &&
       (actor.baseId ? group.owner.baseId === actor.baseId : group.ownerId === actorId);
   }
 
@@ -92,7 +93,7 @@ export class VocabularyService {
       : actor.accessLevel === "MODERATOR"
         ? {
             owner: {
-              accessLevel: { not: "ADMINISTRATOR" as const },
+              OR: [{ accessLevel: { not: "ADMINISTRATOR" as const } }, { accessLevel: null }],
               ...(!policy.vocabularySharingAcrossBases && actor.baseId ? { baseId: actor.baseId } : {}),
             },
             ...(!policy.vocabularySharingAcrossBases && !actor.baseId ? { ownerId } : {}),
@@ -104,11 +105,20 @@ export class VocabularyService {
   }
 
   async findForTranslation(ownerId: string, groupId: string, sourceLanguage: Language, targetLanguage: Language) {
-    const { where } = await this.visibility(ownerId);
-    return this.prisma.vocabularyGroup.findFirst({
+    const { actor, where } = await this.visibility(ownerId);
+    const group = await this.prisma.vocabularyGroup.findFirst({
       where: { ...where, id: groupId, sourceLanguage, targetLanguage },
-      include: { entries: { select: { source: true, target: true } } },
+      include: {
+        entries: { select: { source: true, target: true } },
+        owner: { select: { accessLevel: true, username: true } },
+      },
     });
+    if (!group) return null;
+    const { owner, ...visibleGroup } = group;
+    if (actor.accessLevel === "MODERATOR" &&
+        effectiveAccessLevel(owner.accessLevel, owner.username) === "ADMINISTRATOR")
+      return null;
+    return visibleGroup;
   }
 
   async list(ownerId: string) {
@@ -117,15 +127,18 @@ export class VocabularyService {
       where,
       include: {
         entries: { orderBy: { source: "asc" } },
-        owner: { select: { accessLevel: true, baseId: true } },
+        owner: { select: { accessLevel: true, baseId: true, username: true } },
       },
       orderBy: { name: "asc" },
     });
     const canEditVocabulary = await this.policies.allows(actor.accessLevel, "vocabularyEdit");
-    return groups.map(({ owner, ...group }) => ({
+    return groups.filter(({ owner }) =>
+      actor.accessLevel !== "MODERATOR" ||
+      effectiveAccessLevel(owner.accessLevel, owner.username) !== "ADMINISTRATOR"
+    ).map(({ owner, ...group }) => ({
       ...group,
       canEdit: canEditVocabulary && (actor.accessLevel === "ADMINISTRATOR" ||
-        (owner.accessLevel !== "ADMINISTRATOR" &&
+        (effectiveAccessLevel(owner.accessLevel, owner.username) !== "ADMINISTRATOR" &&
           (actor.baseId ? owner.baseId === actor.baseId : group.ownerId === ownerId))
       ),
     }));

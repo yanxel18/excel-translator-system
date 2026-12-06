@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { AccessLevel } from "../../generated/prisma/client";
 import { PrismaService } from "../persistence/prisma.service";
+import { effectiveAccessLevel } from "./access-level";
 
 export const ACCESS_CAPABILITIES = [
   "createJobs",
@@ -55,15 +56,13 @@ export class AccessPolicyService {
     try {
       row = await this.prisma.accessPolicy.findUnique({ where: { id: "default" } });
     } catch (error) {
-      const prismaError = error as { code?: string; meta?: { table?: string } };
-      if (prismaError.code === "P2021" && prismaError.meta?.table?.includes("AccessPolicy"))
-        return { ...DEFAULT_ACCESS_POLICY, version: 1 };
+      if (error && typeof error === "object" && "code" in error && error.code === "P2021")
+        throw new ServiceUnavailableException("The access policy is unavailable. Check database migrations and restore the saved policy before using protected features.");
       throw error;
     }
     if (!row) throw new ServiceUnavailableException("The access policy is missing. Restore the policy before using protected features.");
-    const input = row?.permissions as any;
-    const policy = this.validate(input, false);
-    return { ...policy, version: row?.version ?? 1 };
+    const policy = this.validate(row.permissions, false);
+    return { ...policy, version: row.version };
   }
 
   async allows(level: AccessLevel | null | undefined, capability: AccessCapability): Promise<boolean> {
@@ -74,17 +73,17 @@ export class AccessPolicyService {
   }
 
   async require(userId: string, capability: AccessCapability): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { accessLevel: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { accessLevel: true, username: true } });
     if (!user) throw new NotFoundException("User not found.");
-    if (!(await this.allows(user.accessLevel, capability)))
+    if (!(await this.allows(effectiveAccessLevel(user.accessLevel, user.username), capability)))
       throw new ForbiddenException("This capability is disabled by access policy.");
   }
 
   async forUser(userId: string): Promise<EffectiveAccessPolicy> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { accessLevel: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { accessLevel: true, username: true } });
     if (!user) throw new NotFoundException("User not found.");
     const policy = await this.get();
-    const role = user.accessLevel ?? "GENERAL";
+    const role = effectiveAccessLevel(user.accessLevel, user.username);
     return { role, capabilities: policy.roles[role], vocabularySharingAcrossBases: policy.vocabularySharingAcrossBases };
   }
 

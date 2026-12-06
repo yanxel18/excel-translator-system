@@ -49,6 +49,9 @@ export default function ModernApp() {
   tokenRef.current = token;
   const sessionExpiredRef = useRef(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const logoutPendingRef = useRef(false);
   const [selectedNotificationId, setSelectedNotificationId] =
     useState<string>();
   const { view, page, search, routePending, navigate: setView } = useAppRoute();
@@ -229,12 +232,14 @@ export default function ModernApp() {
           const returnRoute = consumeValidatedReturnRoute();
           sessionExpiredRef.current = false;
           setSessionExpired(false);
+          setLogoutFailed(false);
           localStorage.setItem("excel-translator-token", result.access_token);
           setView(
             returnRoute?.view ?? "workspace",
             undefined,
             returnRoute?.params,
           );
+          tokenRef.current = result.access_token;
           setToken(result.access_token);
         }
       } catch (reason) {
@@ -313,8 +318,10 @@ export default function ModernApp() {
     const returnRoute = consumeValidatedReturnRoute();
     sessionExpiredRef.current = false;
     setSessionExpired(false);
+    setLogoutFailed(false);
     localStorage.setItem("excel-translator-token", result.access_token);
     setView(returnRoute?.view ?? "workspace", undefined, returnRoute?.params);
+    tokenRef.current = result.access_token;
     setToken(result.access_token);
   };
 
@@ -332,17 +339,39 @@ export default function ModernApp() {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    if (logoutPendingRef.current) return;
+    logoutPendingRef.current = true;
+    setLogoutPending(true);
+    const signingOutToken = token;
     retainedUpload.abort();
-    localStorage.removeItem("excel-translator-token");
-    sessionStorage.removeItem("excel-translator-return-route");
-    sessionExpiredRef.current = false;
-    setSessionExpired(false);
-    workspace.reset();
-    setOidcConfig(null);
-    setOidcReady(false);
-    keycloakRef.current = null;
-    setToken("");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    let failed = false;
+    try {
+      const result = await ApiService.logout(signingOutToken, controller.signal);
+      if (result.success !== true) throw new Error("Sign-out was not confirmed.");
+    } catch {
+      failed = true;
+    } finally {
+      window.clearTimeout(timeout);
+      logoutPendingRef.current = false;
+      setLogoutPending(false);
+      if (!tokenRef.current || tokenRef.current === signingOutToken) {
+        localStorage.removeItem("excel-translator-token");
+        sessionStorage.removeItem("excel-translator-return-route");
+        sessionExpiredRef.current = false;
+        setSessionExpired(false);
+        setLogoutFailed(failed);
+        workspace.reset();
+        keycloakRef.current?.clearToken();
+        keycloakRef.current = null;
+        setOidcConfig(null);
+        setOidcReady(false);
+        tokenRef.current = "";
+        setToken("");
+      }
+    }
   };
 
   if (!token) {
@@ -351,6 +380,7 @@ export default function ModernApp() {
     return (
       <LoginScreen
         sessionExpired={sessionExpired}
+        logoutFailed={logoutFailed}
         mode={oidcConfig?.mode ?? null}
         configLoading={configLoading}
         onRetry={() => setConfigRevision((value) => value + 1)}
@@ -409,7 +439,8 @@ export default function ModernApp() {
       unreadCount={unreadCount}
       view={view ?? "workspace"}
       onNavigate={setView}
-      onSignOut={logout}
+      onSignOut={() => void logout()}
+      signOutPending={logoutPending}
       mobileOpen={mobileNavigationOpen}
       onToggleMobile={toggleMobileNavigation}
       onCloseMobile={closeMobileNavigation}

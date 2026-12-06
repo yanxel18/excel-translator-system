@@ -38,6 +38,8 @@ async function openWorkspace(
     const body =
       path === "/auth/oidc/config"
         ? { mode: "LOCAL", enabled: false, url: "", realm: "", clientId: "" }
+        : path === "/auth/logout"
+          ? { success: true }
         : path === "/profile"
         ? profile
         : path === "/admin/users" || path === "/admin/bases"
@@ -112,6 +114,53 @@ test("failed profile load exposes an accessible error and keeps account actions 
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
+
+test("sign-out sends the current bearer token to the API", async ({ page }) => {
+  await openWorkspace(page);
+  const request = page.waitForRequest((value) =>
+    value.url().endsWith("/auth/logout") && value.method() === "POST");
+  await page.locator(".shell-account-trigger").click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  expect((await request).headers().authorization).toBe("Bearer shell-controls-token");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+});
+
+test("an unconfirmed sign-out response warns instead of claiming server revocation", async ({ page }) => {
+  await openWorkspace(page);
+  await page.route(`${apiBaseUrl}/auth/logout`, (route) =>
+    route.fulfill({ json: { success: false } }));
+  await page.locator(".shell-account-trigger").click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your browser signed out, but the server could not revoke this session. Contact an administrator.",
+  );
+});
+
+test("a rejected sign-out warns when server revocation was not confirmed", async ({ page }) => {
+  await openWorkspace(page);
+  await page.route(`${apiBaseUrl}/auth/logout`, (route) =>
+    route.fulfill({ status: 401, json: { message: "Unauthorized" } }));
+  await page.locator(".shell-account-trigger").click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your browser signed out, but the server could not revoke this session. Contact an administrator.",
+  );
+});
+
+for (const [locale, signOut, warning] of [
+  ["en", "Sign out", "Your browser signed out, but the server could not revoke this session. Contact an administrator."],
+  ["ja", "サインアウト", "ブラウザーからサインアウトしましたが、サーバーでこのセッションを無効にできませんでした。管理者にお問い合わせください。"],
+  ["zh", "退出登录", "浏览器已退出登录，但服务器无法撤销此会话。请联系管理员。"],
+] as const) {
+  test(`sign-out failure is visible for ${locale}`, async ({ page }) => {
+    await openWorkspace(page, undefined, 0, false, locale);
+    await page.route(`${apiBaseUrl}/auth/logout`, (route) =>
+      route.fulfill({ status: 503, json: { message: "Unavailable" } }));
+    await page.locator(".shell-account-trigger").click();
+    await page.getByRole("menuitem", { name: signOut }).click();
+    await expect(page.getByRole("alert")).toContainText(warning);
+  });
+}
 
 for (const [locale, unavailable, error] of [
   ["ja", "プロフィールを利用できません", "プロフィールを読み込めませんでした。"],

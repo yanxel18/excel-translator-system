@@ -1,0 +1,103 @@
+---
+title: データベース構成とテーブル設計
+---
+
+# データベース構成とテーブル設計
+
+このリファレンスは `project/apps/api/prisma/schema.prisma` の PostgreSQL スキーマと、`project/apps/api/prisma/migrations/` の追加 SQL を説明します。スキーマには 21 個のアプリケーションモデルがあります。Prisma は別に内部テーブル `_prisma_migrations` を管理します。マイグレーションは通常のデプロイ手順で適用し、適用済みのマイグレーションを書き換えないでください。
+
+## データベース構成
+
+PostgreSQL はユーザー、設定、アップロードと翻訳の状態、用語集、監査イベント、通知、変更履歴を保存します。ワークブック本体はファイルとして保存され、ジョブにはパスとメタデータが記録されます。データベースのバックアップには、対応するファイル保存先のバックアップと、暗号化された設定を読み取るための鍵も必要です。復旧手順は事前に確認し、復元をテストしてください。
+
+API は Prisma を通じて PostgreSQL にアクセスし、順序付きの Prisma/SQL マイグレーションがスキーマの変更と履歴を管理します。サービスと保存先の境界は[システム構成](./architecture.mdx)の図を参照してください。Prisma のモデル定義に加え、データベースのチェック制約、一意インデックスと部分インデックス、外部キー、トリガーが整合性を保護します。設定用テーブルでは `default` を識別子として使用するものがあります。一部はデータベースのチェック制約で制限され、その他はアプリケーション側で管理されます。
+
+## ER 図
+
+線は実際の外部キーのみを表します。丸は任意の関連、`||` は親がちょうど 1 件、`o{` は子が 0 件以上であることを示します。図は横スクロールできます。必要に応じて図にフォーカスし、矢印キーを使用してください。
+
+<div className="database-erd" role="region" aria-label="横スクロール可能な ER 図" tabIndex={0}>
+
+```mermaid
+erDiagram
+  Base |o--o{ User : "id と baseId"
+  User ||--o{ UserIdentity : "認証情報"
+  User ||--o{ PasswordResetToken : "再設定"
+  User ||--o{ UploadSession : "所有"
+  User ||--o{ TranslationJob : "所有"
+  User ||--o{ VocabularyGroup : "所有"
+  User ||--o{ Notification : "通知"
+  User |o--o{ ManagementAudit : "操作"
+  VocabularyGroup |o--o{ TranslationJob : "任意の用語集"
+  VocabularyGroup ||--o{ VocabularyEntry : "項目"
+  TranslationJob ||--o{ JobSheet : "シート"
+  TranslationJob |o--o{ Notification : "任意のジョブ"
+```
+
+</div>
+
+`Base.code` は主キーです。`Base.id` は別の一意かつ変更不可の互換キーであり、null を許す `User.baseId` から参照されます。参照中の拠点の削除は制限されます。ユーザー所有レコードの外部キーには連鎖削除が指定されていますが、処理中ジョブや予約容量を保持するアップロードにより親ユーザーの削除が拒否される場合があります。監査の操作者または用語集が削除された場合、対応する参照は null になります。ジョブを削除すると、そのシートと関連通知も連鎖削除されます。
+
+`ArtifactCleanup` には意図的に外部キーがなく、ジョブを削除した後もクリーンアップ記録が残ります。`UploadSession.completionJobId` は一意ですが、`TranslationJob` への外部キーではありません。図には存在しない関連を追加していません。設定テーブル、無効化トークン、変更履歴、クリーンアップ記録、`_prisma_migrations` に外部キーの線はありません。
+
+## テーブル設計の読み方
+
+以下はデータベースのスカラー列です。Prisma のリレーションプロパティは列に重複して記載せず、ER 図に示します。`?` は null 可、`[]` は配列を意味します。型は Prisma の表記に従います。`String` は PostgreSQL の text、`Int` は integer、`Boolean` は boolean、`Json` は JSONB、`DateTime` はタイムゾーンなしの timestamp、`Timestamptz` はタイムゾーン付き timestamp、`UUID` は PostgreSQL の UUID 型です。`Language` などの名前付き型はデータベースの enum です。Prisma の `@updatedAt` 値は Prisma が更新します。
+
+キーとインデックスの説明は主要な規則の要約であり、すべてのインデックスや既定値を列挙したものではありません。完全な定義はスキーマとマイグレーションを参照してください。
+
+### 初期設定、設定、認証
+
+| テーブル | 型別の列 | キーと主な動作 |
+| --- | --- | --- |
+| `Installation` | `String`: `id`; `Boolean`: `initialized` | 主キーは `id`。インストール初期化の状態を保持します。 |
+| `SmtpSettings` | `String`: `id`, `host`, `fromAddress`, `fromName`; `Boolean`: `enabled`, `secure`; `Int`: `port`; `String?`: `username`, `passwordCiphertext`; `Json`: `templates`; `DateTime`: `updatedAt` | 主キーは `id`。アプリケーションは `default` を使用します。SMTP パスワードは暗号文として保存し、テンプレートには各言語の再設定メールを保持します。 |
+| `PasswordResetToken` | `String`: `id`, `tokenHash`, `userId`; `DateTime`: `expiresAt`, `createdAt`; `DateTime?`: `consumedAt` | 主キーは `id`、`tokenHash` は一意。ユーザー外部キーは連鎖削除。ユーザー/日時と有効期限にインデックスがあります。 |
+| `User` | `AccessLevel?`: `accessLevel`; `String`: `id`, `username`; `String?`: `email`, `fullName`, `gid`, `passwordHash`, `baseId`; `Boolean`: `enabled`; `Int`: `sessionVersion`; `DateTime`: `createdAt`, `updatedAt` | 主キーは `id`。`username` と `email` は一意で、null 以外の正規化 GID も一意です。`fullName` は Unicode コードポイント 50 個まで。任意の拠点外部キーは削除を制限します。 |
+| `Base` | `String`: `id`, `code`, `name`; `DateTime`: `createdAt`, `updatedAt` | 主キーは `code`、`id` は一意かつ変更不可。大文字と小文字を区別しないコードの一意インデックスもあります。 |
+| `UserIdentity` | `String`: `id`, `subject`, `userId`; `IdentityProvider`: `provider`; `String?`: `providerUsername`; `DateTime`: `createdAt` | 主キーは `id`、`provider`/`subject` は一意。ユーザー外部キーは連鎖削除。 |
+| `OidcSettings` | `String`: `id`; `AuthenticationMode`: `mode`; `Boolean`: `enabled`; `String?`: `keycloakUrl`, `realm`, `clientId`, `issuerUrl`, `requiredGroup`; `DateTime`: `updatedAt` | 主キーは `id`。アプリケーションは `default` を使用します。データベースは `enabled` と認証モードの整合性を検証します。 |
+| `ApplicationSettings` | `String`: `id`; `Int`: `maxUploadSizeMb`, `maxConcurrentTranslations`; `DateTime`: `updatedAt` | 主キーは `id`。データベースは ID を `default`、アップロード上限を 1～200 MiB、同時実行数を 1～5 に制限します。 |
+| `AccessPolicy` | `String`: `id`; `Int`: `version`; `Json`: `permissions`; `DateTime`: `updatedAt` | 主キーは `id`。アプリケーションは `default` を使用し、バージョン付き権限を JSON で保存します。 |
+| `RevokedSessionToken` | `String`: `tokenHash`; `Timestamptz?`: `expiresAt` | `tokenHash` は主キー。有効期限にインデックスがあります。 |
+
+### アップロード、ジョブ、メンテナンス
+
+| テーブル | 型別の列 | キーと主な動作 |
+| --- | --- | --- |
+| `UploadStorageBudget` | `String`: `id`; `Int`: `reservedBytes` | 主キーは `id`。データベースは ID を `default`、予約容量を 0～1 GiB に制限します。 |
+| `UploadSession` | `UUID`: `id`, `clientUploadId`, `completionJobId`; `String`: `ownerId`, `fileName`; `Timestamptz?`: `snapshotCapturedAt`, `completedAt`; `String?`: `snapshotUsername`, `snapshotGid`, `snapshotBaseId`, `snapshotBaseCode`; `Int`: `fileSize`, `chunkSize`, `bytesReceived`, `nextChunkIndex`, `reservedBytes`; `String[]`: `chunkHashes`; `UploadSessionStatus`: `status`; `Timestamptz`: `createdAt`, `expiresAt`, `updatedAt` | 主キーは `id`。`completionJobId` と `ownerId`/`clientUploadId` は一意。ユーザー外部キーは連鎖削除。部分一意インデックスにより、所有者ごとの未完了または容量予約中のアップロードは 1 件に制限されます。 |
+| `TranslationJob` | `String`: `id`, `ownerId`, `fileName`, `mimeType`, `sourcePath`; `Timestamptz?`: `snapshotCapturedAt`; `String?`: `snapshotUsername`, `snapshotGid`, `snapshotBaseId`, `snapshotBaseCode`, `sourceSha256`, `originalArtifactName`, `translatedArtifactName`, `outputPath`, `vocabularyGroupId`, `error`; `JobStatus`: `status`; `Int`: `fileSize`, `progress`; `Language`: `sourceLanguage`, `targetLanguage`; `Json`: `selectedSheets`; `Json?`: `availableSheets`; `Int?`: `textCount`, `inputCharacters`, `outputCharacters`, `inputTokensEstimate`, `outputTokensEstimate`, `elapsedMs`; `DateTime?`: `startedAt`, `completedAt`; `DateTime`: `createdAt`, `updatedAt` | 主キーは `id`。所有者外部キーは連鎖削除、任意の用語集外部キーは削除時に null。所有者/日時、状態/日時、用語集にインデックスがあります。 |
+| `JobSheet` | `String`: `id`, `jobId`, `sheetName`; `Boolean`: `isSelected`; `Int?`: `textCount` | 主キーは `id`、`jobId`/`sheetName` は一意。ジョブ外部キーは連鎖削除。 |
+| `ArtifactCleanup` | `String`: `jobId`, `ownerId`, `sourcePath`; `String?`: `outputPath`, `lastError`; `Timestamptz`: `createdAt`; `Int`: `attempts` | `jobId` は主キーですが外部キーではありません。試行回数と作成日時にインデックスがあります。 |
+| `MaintenanceSchedule` | `String`: `id`; `Boolean`: `enabled`; `Timestamptz?`: `startsAt`, `endsAt` | 主キーは `id`。ID を `default` に制限し、期間を設定する場合は有効な開始/終了の組を要求します。 |
+
+データベースは、最大 200 MiB の `.xlsx`、1 MiB のチャンク、有効なチャンクハッシュ、24 時間の有効期限を検証します。共有予約容量は 1 GiB です。アプリケーション設定やその他の検証によって、より厳しい制限が適用される場合があります。これらは設定と整合性の上限であり、最大サイズの翻訳成功を保証するものではありません。
+
+トリガーは、取得済みアップロードの所有者情報、記録済み原本ハッシュ、保存された成果物名の変更を防ぎます。処理中のジョブは削除できず、ジョブの削除時に成果物のクリーンアップ記録が作成されます。保護条件の詳細はマイグレーションに定義されています。
+
+### 用語集、監査、通知、履歴
+
+| テーブル | 型別の列 | キーと主な動作 |
+| --- | --- | --- |
+| `VocabularyGroup` | `String`: `id`, `ownerId`, `name`; `String?`: `description`; `Language`: `sourceLanguage`, `targetLanguage`; `DateTime`: `createdAt`, `updatedAt` | 主キーは `id`。所有者/名前/言語ペアの組は一意。所有者外部キーは連鎖削除。 |
+| `VocabularyEntry` | `String`: `id`, `groupId`, `source`, `target`; `DateTime`: `createdAt`, `updatedAt` | 主キーは `id`、`groupId`/`source` は一意。グループ外部キーは連鎖削除。 |
+| `ManagementAudit` | `String`: `id`, `action`, `targetType`, `targetId`; `String?`: `actorId`; `Json`: `changes`; `DateTime`: `createdAt` | 主キーは `id`。任意の操作者外部キーは削除時に null。操作者/日時と対象/日時にインデックスがあります。 |
+| `Notification` | `String`: `id`, `userId`, `title`, `message`; `String?`: `jobId`, `eventKey`; `NotificationType`: `type`; `Boolean`: `isRead`; `DateTime`: `createdAt` | 主キーは `id`。ユーザーと任意のジョブの外部キーは連鎖削除。ユーザー/既読/日時、ユーザー/日時、ジョブ、イベントキーにインデックスがあります。 |
+| `ChangelogEntry` | `String`: `id`, `title`, `details`; `DateTime`: `publishedAt`, `createdAt` | 主キーは `id`。公開日時にインデックスがあります。ユーザー固有ではなく全体共通です。 |
+
+Prisma の内部テーブル `_prisma_migrations` はマイグレーション履歴を管理し、アプリケーションモデルではありません。その列とライフサイクルはアプリケーションではなく Prisma が管理します。
+
+## enum の値
+
+| enum | 値 |
+| --- | --- |
+| `AccessLevel` | `ADMINISTRATOR`, `MODERATOR`, `GENERAL` |
+| `IdentityProvider` | `LOCAL`, `KEYCLOAK` |
+| `AuthenticationMode` | `LOCAL`, `OIDC`, `HYBRID` |
+| `UploadSessionStatus` | `RECEIVING`, `FINALIZING`, `COMPLETED`, `CANCELLED`, `EXPIRED`, `FAILED` |
+| `JobStatus` | `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `FAILED` |
+| `Language` | `ENGLISH`, `JAPANESE`, `CHINESE` |
+| `NotificationType` | `JOB_QUEUED`, `JOB_PROGRESS`, `JOB_COMPLETED`, `JOB_FAILED`, `JOB_CANCELLED` |
+
+デプロイの境界は[システム構成](./architecture.mdx)、ソフトウェアとインフラの構成要素は[構成部品表](./bill-of-materials.mdx)を参照してください。

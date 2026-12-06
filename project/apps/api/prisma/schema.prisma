@@ -240,6 +240,13 @@ model AccessPolicy {
   updatedAt   DateTime @updatedAt
 }
 
+model RevokedSessionToken {
+  tokenHash String    @id
+  expiresAt DateTime? @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 model TranslationJob {
   id                String            @id @default(uuid())
   ownerId           String

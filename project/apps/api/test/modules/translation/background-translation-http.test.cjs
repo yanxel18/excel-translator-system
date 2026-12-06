@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
-const { randomUUID } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("../../../../../../node_modules/@playwright/test");
@@ -76,7 +76,7 @@ test("a started translation completes after browser logout and closure", { timeo
     return texts.map(({ id }) => ({ id, translated: "Translated" }));
   };
   await app.listen(0, "127.0.0.1");
-  const base = await app.getUrl();
+  let base = await app.getUrl();
   const prisma = app.get(PrismaService);
   await prisma.installation.update({ where: { id: "default" }, data: { initialized: true } });
   const user = await prisma.user.create({ data: { username: `background-${randomUUID()}`, passwordHash: await hashPassword("test-password") } });
@@ -101,9 +101,16 @@ test("a started translation completes after browser logout and closure", { timeo
     });
     const result = await response.json();
     sessionStorage.setItem("token", result.access_token);
-    return response.status;
+    return { status: response.status, accessToken: result.access_token };
   }, { base, username: user.username });
-  assert.equal(login, 201);
+  assert.equal(login.status, 201);
+  const secondLogin = await fetch(`${base}/api/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: user.username, password: "test-password" }),
+  });
+  assert.equal(secondLogin.status, 201);
+  const otherSession = (await secondLogin.json()).access_token;
+  assert.notEqual(login.accessToken, otherSession);
   assert.equal(await page.evaluate(async ({ base, id }) => {
     const response = await fetch(`${base}/api/jobs/${id}/start`, {
       method: "POST", headers: { authorization: `Bearer ${sessionStorage.getItem("token")}` },
@@ -117,10 +124,22 @@ test("a started translation completes after browser logout and closure", { timeo
     clearTimeout(timeout);
   }
   assert.equal(await page.evaluate(async (base) => {
-    const response = await fetch(`${base}/api/auth/logout`, { method: "POST" });
+    const response = await fetch(`${base}/api/auth/logout`, {
+      method: "POST", headers: { authorization: `Bearer ${sessionStorage.getItem("token")}` },
+    });
     sessionStorage.removeItem("token");
     return response.status;
   }, base), 201);
+  const revoked = await prisma.revokedSessionToken.findUnique({
+    where: { tokenHash: createHash("sha256").update(login.accessToken).digest("hex") },
+  });
+  assert.ok(revoked?.expiresAt);
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, {
+    headers: { authorization: `Bearer ${login.accessToken}` },
+  })).status, 401);
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, {
+    headers: { authorization: `Bearer ${otherSession}` },
+  })).status, 200);
   await browser.close();
   browser = null;
   assert.equal((await prisma.translationJob.findUniqueOrThrow({ where: { id: job.id } })).status, "PROCESSING");
@@ -131,6 +150,17 @@ test("a started translation completes after browser logout and closure", { timeo
     if (current.status === "FAILED" || attempt >= 100) throw new Error(`Job ended as ${current.status}: ${current.error}`);
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  await app.close();
+  app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix("api");
+  await app.listen(0, "127.0.0.1");
+  base = await app.getUrl();
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, {
+    headers: { authorization: `Bearer ${login.accessToken}` },
+  })).status, 401);
+  assert.equal((await fetch(`${base}/api/jobs/${job.id}`, {
+    headers: { authorization: `Bearer ${otherSession}` },
+  })).status, 200);
   const loginResponse = await fetch(`${base}/api/auth/login`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: user.username, password: "test-password" }),

@@ -27,9 +27,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "Edit or delete vocabulary": "用語集を編集または削除",
     "Administrators can edit all groups. Other roles are limited to non-administrator groups in their own Base.": "管理者はすべてのグループを編集できます。他のロールは自分の拠点の管理者以外が所有するグループに制限されます。",
     "Manage users and Bases": "ユーザーと拠点を管理",
-    "Administrator-only user and Base administration.": "管理者のみがユーザーと拠点を管理できます。",
+    "Manage user accounts and Bases when enabled for the role.": "ロールに権限が付与されている場合、ユーザーと拠点を管理します。",
     "Configure system settings": "システム設定を変更",
-    "Administrator-only sign-in, file, maintenance, email, and access policy settings.": "サインイン、ファイル、メンテナンス、メール、アクセス設定は管理者専用です。",
+    "Configure sign-in, file, maintenance, and email settings. Only administrators can change access policy.": "サインイン、ファイル、メンテナンス、メールを設定します。アクセス設定を変更できるのは管理者のみです。",
     "Update own profile": "自分のプロフィールを更新",
     "Edit the signed-in user's own profile.": "サインイン中のユーザー自身のプロフィールを編集します。",
     "Read notices and notifications": "お知らせと通知を閲覧",
@@ -282,6 +282,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "Sign in failed.": "サインインに失敗しました。",
     "Your session has expired. Please sign in again.":
       "セッションの有効期限が切れました。もう一度サインインしてください。",
+    "Signing out…": "サインアウト中…",
+    "Your browser signed out, but the server could not revoke this session. Contact an administrator.":
+      "ブラウザーからサインアウトしましたが、サーバーでこのセッションを無効にできませんでした。管理者にお問い合わせください。",
     "Change password": "パスワードを変更",
     "Current password": "現在のパスワード",
     "New password": "新しいパスワード",
@@ -549,9 +552,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "Edit or delete vocabulary": "编辑或删除词汇表",
     "Administrators can edit all groups. Other roles are limited to non-administrator groups in their own Base.": "管理员可以编辑所有词汇组。其他角色仅限编辑自己基地中非管理员拥有的词汇组。",
     "Manage users and Bases": "管理用户和基地",
-    "Administrator-only user and Base administration.": "仅管理员可以管理用户和基地。",
+    "Manage user accounts and Bases when enabled for the role.": "在角色获得权限时管理用户和基地。",
     "Configure system settings": "配置系统设置",
-    "Administrator-only sign-in, file, maintenance, email, and access policy settings.": "登录、文件、维护、邮件和访问策略设置仅供管理员使用。",
+    "Configure sign-in, file, maintenance, and email settings. Only administrators can change access policy.": "配置登录、文件、维护和邮件设置。只有管理员可以更改访问策略。",
     "Update own profile": "更新个人资料",
     "Edit the signed-in user's own profile.": "编辑当前登录用户自己的个人资料。",
     "Read notices and notifications": "查看公告和通知",
@@ -795,6 +798,9 @@ const messages: Record<Locale, Record<string, string>> = {
     "Sign in failed.": "登录失败。",
     "Your session has expired. Please sign in again.":
       "登录状态已过期，请重新登录。",
+    "Signing out…": "正在退出登录…",
+    "Your browser signed out, but the server could not revoke this session. Contact an administrator.":
+      "浏览器已退出登录，但服务器无法撤销此会话。请联系管理员。",
     "Change password": "更改密码",
     "Current password": "当前密码",
     "New password": "新密码",

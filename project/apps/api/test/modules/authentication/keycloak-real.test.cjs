@@ -118,7 +118,8 @@ test(
       };
       const db = {
         oidcSettings: { findUnique: async () => settings },
-        userIdentity: { findUnique: async () => ({ user: account }) },
+        revokedSessionToken: { findUnique: async () => null },
+        userIdentity: { findUnique: async () => ({ user: account }), update: async () => ({}) },
         user: { findUnique: async () => account },
       };
       const verifier = new KeycloakVerifierService(db);

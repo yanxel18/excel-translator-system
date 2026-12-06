@@ -1,0 +1,95 @@
+---
+title: Software and infrastructure bill of materials
+---
+
+# Software and infrastructure bill of materials
+
+This is a human-readable inventory of the checked-in configuration and direct dependencies, captured on 2026-12-06. It is not a complete machine-readable SBOM, a vulnerability assessment, or a license-compliance determination. The four `package-lock.json` files are authoritative for exact package versions, integrity data, and transitive dependencies; image tags, external services, and model versions may change independently.
+
+## Infrastructure and services
+
+| Component | Configured version or image | Purpose and operating notes |
+| --- | --- | --- |
+| Node.js | `node:22-alpine` in API and web build images; native setup requires Node.js 22 or later | Runs the API and development/build tools. The documentation package declares Node.js 20 or later; the complete stack must also satisfy the API dependencies' engine requirements. |
+| PostgreSQL | `postgres:16-alpine` in Compose; native installation configured separately | Application database. Compose stores database data in the named `postgres-data` volume. The tag is not pinned to a minor release or image digest. |
+| API | Built from `project/apps/api/Dockerfile` | NestJS application on port 3000; Compose applies Prisma migrations before startup. Workbook data is stored in the `api-data` volume in Compose. |
+| Web | Built with Node.js and served by `nginx:1.29-alpine` in Compose | React/Vite client on host port 5173 by default. Native development uses the Vite server instead. |
+| Documentation | Docusaurus 3.10.2; separate native server | English and Japanese guides are built and served separately from the native application stack, normally on loopback port 3001 and proxied through Vite. |
+| Translation | External Ollama instance and configurable model | The Compose default points to `host.docker.internal:11434` and uses `gemma4:latest`; neither the Ollama service nor the model is supplied by Compose. Version, model availability, and hardware requirements depend on the operator's installation. |
+| Workbook preview | ibisOffice Web 0.8.6, served by `nginx:1.29-alpine` | Optional Compose `preview` or `tailscale` profile. The release archive and SHA-256 are pinned in `deployment/ibis-preview/Dockerfile`. Preview requires a WebGPU-capable browser and HTTPS or localhost. |
+| Private remote access | `tailscale/tailscale:stable` | Optional Compose `tailscale` profile with the `tailscale-state` volume. Keep previews private to an authenticated tailnet; do not enable public exposure without approval. The image tag is not pinned to a digest. |
+| External identity and email | Operator-configured Keycloak/OIDC and SMTP services | Optional integrations; they are not provisioned by this Compose file. |
+
+Compose binds the published application, API, database, and optional preview ports to loopback by default. The native development command is `npm run dev`; `npm run docs:dev` starts the separately built documentation server. See [local development and deployment](./development-and-deployment.mdx) for routes and setup. Do not remove persistent volumes as a routine restart or recovery step.
+
+CPU, memory, GPU, and storage capacities have not been benchmarked or certified for this deployment. Size them using representative workbooks and the chosen model; maximum upload configuration is not a tested hardware sizing requirement.
+
+## Direct software dependencies
+
+`root`, `api`, `web`, and `docs` identify the four package manifests. Runtime and development indicate the manifest section, not necessarily what is present in every deployed image. License values below are copied from the lockfile metadata; **not recorded** means the lockfile has no license value, not that the component has no license. Consult upstream license files and all transitive components before distribution.
+
+| Scope | Package | Locked version | Manifest section | Lockfile license |
+| --- | --- | --- | --- | --- |
+| `root` | `@playwright/test` | `1.65.0` | Development | `Apache-2.0` |
+| `root` | `playwright` | `1.65.0` | Development | `Apache-2.0` |
+| `api` | `@nestjs/common` | `10.4.22` | Runtime | `MIT` |
+| `api` | `@nestjs/core` | `10.4.22` | Runtime | `MIT` |
+| `api` | `@nestjs/graphql` | `12.2.2` | Runtime | `MIT` |
+| `api` | `@nestjs/jwt` | `10.2.0` | Runtime | `MIT` |
+| `api` | `@nestjs/passport` | `10.0.3` | Runtime | `MIT` |
+| `api` | `@nestjs/platform-express` | `10.4.22` | Runtime | `MIT` |
+| `api` | `@prisma/adapter-pg` | `7.10.1` | Runtime | `Apache-2.0` |
+| `api` | `@prisma/client` | `7.10.1` | Runtime | `Apache-2.0` |
+| `api` | `dotenv` | `18.0.10` | Runtime | `BSD-2-Clause` |
+| `api` | `fast-xml-parser` | `5.11.2` | Runtime | `MIT` |
+| `api` | `graphql` | `16.15.0` | Runtime | `MIT` |
+| `api` | `graphql-http` | `1.23.1` | Runtime | `MIT` |
+| `api` | `jsonwebtoken` | `9.0.3` | Runtime | `MIT` |
+| `api` | `jszip` | `3.10.2` | Runtime | `(MIT OR GPL-3.0-or-later)` |
+| `api` | `jwks-rsa` | `4.1.0` | Runtime | `MIT` |
+| `api` | `multer` | `2.5.0` | Runtime | `MIT` |
+| `api` | `nodemailer` | `10.6.3` | Runtime | `MIT-0` |
+| `api` | `passport-local` | `1.0.0` | Runtime | not recorded |
+| `api` | `pg` | `8.23.1` | Runtime | `MIT` |
+| `api` | `reflect-metadata` | `0.1.14` | Runtime | `Apache-2.0` |
+| `api` | `rxjs` | `7.8.2` | Runtime | `Apache-2.0` |
+| `api` | `xlsx` | `0.20.3` | Runtime | `Apache-2.0` |
+| `api` | `@nestjs/cli` | `10.4.9` | Development | `MIT` |
+| `api` | `@nestjs/schematics` | `10.2.3` | Development | `MIT` |
+| `api` | `@nestjs/testing` | `10.4.22` | Development | `MIT` |
+| `api` | `@types/express` | `4.17.25` | Development | `MIT` |
+| `api` | `@types/jsonwebtoken` | `9.0.10` | Development | `MIT` |
+| `api` | `@types/multer` | `2.3.0` | Development | `MIT` |
+| `api` | `@types/node` | `20.19.43` | Development | `MIT` |
+| `api` | `@types/passport-local` | `1.0.38` | Development | `MIT` |
+| `api` | `prisma` | `7.10.1` | Development | `Apache-2.0` |
+| `api` | `typescript` | `5.9.3` | Development | `Apache-2.0` |
+| `web` | `@mantine/core` | `7.17.8` | Runtime | `MIT` |
+| `web` | `@mantine/hooks` | `7.17.8` | Runtime | `MIT` |
+| `web` | `keycloak-js` | `26.2.5` | Runtime | `Apache-2.0` |
+| `web` | `lucide-react` | `1.71.0` | Runtime | `ISC` |
+| `web` | `react` | `18.3.1` | Runtime | `MIT` |
+| `web` | `react-dom` | `18.3.1` | Runtime | `MIT` |
+| `web` | `@types/react` | `18.3.31` | Development | `MIT` |
+| `web` | `@types/react-dom` | `18.3.7` | Development | `MIT` |
+| `web` | `@vitejs/plugin-react` | `4.7.0` | Development | `MIT` |
+| `web` | `typescript` | `5.9.3` | Development | `Apache-2.0` |
+| `web` | `vite` | `4.5.14` | Development | `MIT` |
+| `docs` | `@docusaurus/core` | `3.10.2` | Runtime | `MIT` |
+| `docs` | `@docusaurus/faster` | `3.10.2` | Runtime | `MIT` |
+| `docs` | `@docusaurus/preset-classic` | `3.10.2` | Runtime | `MIT` |
+| `docs` | `@docusaurus/theme-mermaid` | `3.10.2` | Runtime | `MIT` |
+| `docs` | `@mdx-js/react` | `3.1.1` | Runtime | `MIT` |
+| `docs` | `clsx` | `2.1.1` | Runtime | `MIT` |
+| `docs` | `prism-react-renderer` | `2.4.1` | Runtime | `MIT` |
+| `docs` | `react` | `19.3.1` | Runtime | `MIT` |
+| `docs` | `react-dom` | `19.3.1` | Runtime | `MIT` |
+| `docs` | `@docusaurus/module-type-aliases` | `3.10.2` | Development | `MIT` |
+| `docs` | `@docusaurus/tsconfig` | `3.10.2` | Development | `MIT` |
+| `docs` | `@docusaurus/types` | `3.10.2` | Development | `MIT` |
+| `docs` | `@types/react` | `19.3.3` | Development | `MIT` |
+| `docs` | `typescript` | `6.0.3` | Development | `Apache-2.0` |
+
+The SheetJS `xlsx` package is obtained from the upstream tarball specified in the API manifest, not from an unversioned package reference. ibisOffice is dual-licensed under AGPL-3.0-only or a commercial license; retain its distributed license and notices, and review the upstream terms for the intended deployment. Container base images and external services have their own licensing and update policies.
+
+For table-level data design see [database architecture and table designs](./database-design.mdx).

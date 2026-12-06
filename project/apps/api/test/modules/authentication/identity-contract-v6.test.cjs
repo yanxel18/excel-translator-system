@@ -273,6 +273,7 @@ test("OIDC keeps the provider subject and username separate from local login ide
   const auth = new AuthenticationService(
     {},
     {
+      revokedSessionToken: { findUnique: async () => null },
       userIdentity: { findUnique: async () => null },
       user: {
         findUnique: async () => null,
@@ -307,6 +308,7 @@ test("existing OIDC links keep their database username when the provider name ch
   const auth = new AuthenticationService(
     {},
     {
+      revokedSessionToken: { findUnique: async () => null },
       userIdentity: {
         findUnique: async () => ({
           id: "identity-id",
@@ -350,6 +352,7 @@ test("existing OIDC links keep their database username when the provider name ch
       sessionVersion: 0,
     };
     const prisma = {
+      revokedSessionToken: { findUnique: async () => null },
       userIdentity: {
         findUnique: async () => existing ? { id: "identity-id", user } : null,
         update: async (query) => { writes.push(query); },

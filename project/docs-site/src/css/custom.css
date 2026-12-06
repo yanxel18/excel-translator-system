@@ -28,3 +28,20 @@
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+.annotated-screenshot {
+  display: grid;
+}
+
+.annotated-screenshot > img {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+.database-erd {
+  overflow-x: auto;
+}
+
+.database-erd > .docusaurus-mermaid-container {
+  min-width: 1100px;
+}

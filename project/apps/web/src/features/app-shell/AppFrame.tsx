@@ -19,6 +19,7 @@ export default function AppFrame({
   view,
   onNavigate,
   onSignOut,
+  signOutPending,
   routePending,
   mobileOpen,
   onToggleMobile,
@@ -42,6 +43,7 @@ export default function AppFrame({
   view: View;
   onNavigate: (view: View) => void;
   onSignOut: () => void;
+  signOutPending: boolean;
   routePending: boolean;
   mobileOpen: boolean;
   onToggleMobile: () => void;
@@ -124,6 +126,7 @@ export default function AppFrame({
             onCloseMobile();
           }}
           onSignOut={onSignOut}
+          signOutPending={signOutPending}
         />
       </AppShell.Navbar>
       <AppShell.Main>

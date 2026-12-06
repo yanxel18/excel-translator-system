@@ -16,6 +16,7 @@ import { normalizeBasePath, pathAtBase } from "../../config/base-path";
 import { HistoryQuery } from "./history-query";
 import { openWorkbookFileStream } from "../../common/workbook-file-stream";
 import { ArtifactCleanupService } from "./artifact-cleanup.service";
+import { effectiveAccessLevel } from "../access-control/access-level";
 
 const CHANGELOG_PAGE_SIZE = 10;
 
@@ -294,7 +295,7 @@ export class ProductSurfacesService {
       identityProviders.push("LOCAL");
     return {
       ...profile,
-      accessLevel: profile.accessLevel ?? "GENERAL",
+      accessLevel: effectiveAccessLevel(profile.accessLevel, profile.username),
       isAdmin,
       identityProviders,
       hasLocalPassword: Boolean(passwordHash),

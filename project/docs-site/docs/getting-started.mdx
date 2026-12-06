@@ -27,11 +27,41 @@ Existing databases skip first-install creation. After login, administrators can 
 
 ## Sign-in modes
 
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-sign-in.png">
+    <img src="/excel-convert-docs/img/user-guide-sign-in.png" alt="Annotated sign-in screen. Numbers mark the language selector, username and password fields, Sign in button, and Forgot password link." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-sign-in-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: language; 2: username; 3: password; 4: sign in; 5: password recovery.</figcaption>
+</figure>
+
 - **Local:** the application verifies the local username and password.
 - **OIDC:** sign-in is delegated to the configured identity provider. Users cannot change a local password through this application; direct them to their administrator or identity provider.
 - **Hybrid:** users authenticate using the enabled local or OIDC route. Password recovery is available only to accounts using a local password.
 
 For password recovery and SMTP prerequisites, see [System settings](user-guide/system-settings).
+
+```mermaid
+flowchart TD
+  A[Start native services and apply migrations] --> B{Database has users?}
+  B -->|No| C[Retrieve one-time installer secret]
+  C --> D[Create first Base and administrator]
+  B -->|Yes| E[Open sign-in]
+  D --> E
+  E --> F{Authentication mode}
+  F -->|Local| G[Enter username and password]
+  F -->|OIDC| H[Authenticate with identity provider]
+  F -->|Hybrid| I[Choose an enabled sign-in method]
+  G --> J[Open Workspace]
+  H --> J
+  I --> J
+```
+
+## Sign out
+
+Open the account menu and select **Sign out**. The browser asks the API to revoke the current application token and then clears its local session. Other independently issued sessions remain active, and already-started translations continue. Copies of the signed-out token are also invalidated.
+
+If the API cannot confirm revocation, the browser still clears its local session and displays a warning; the token may remain usable until it expires. Contact an administrator. Application sign-out does not end the identity-provider SSO session; sign out of the provider separately when required.
 
 ## If setup fails
 

@@ -5,7 +5,7 @@ description: Upload an XLSX workbook, choose sheets and languages, and start or 
 
 # Translate a workbook
 
-Any signed-in role can create a translation job. Each job and its source/output files remain private to the user who created it. The app accepts `.xlsx` files; the upload-size limit shown on the page is configured by an administrator.
+All signed-in roles can create translation jobs by default, but an administrator can disable that capability for a role. Each job and its source/output files remain private to the user who created it. The app accepts `.xlsx` files; the upload-size limit shown on the page is configured by an administrator.
 
 ## Upload the workbook
 
@@ -16,6 +16,14 @@ Any signed-in role can create a translation job. Each job and its source/output 
 
 While the upload is active, select **Pause upload** to stop sending additional chunks, **Resume upload** to continue a paused upload, or **Cancel upload** to abandon it. The app checks for a saved upload when the workspace opens. Browser-managed saved files may be evicted unless persistent browser storage is available; heed the warning shown by the app.
 
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-workspace.png">
+    <img src="/excel-convert-docs/img/user-guide-workspace.png" alt="Annotated translation workspace. Numbers identify the upload area, Browse files control, notifications, System Settings, and application language selector." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-workspace-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: upload area; 2: browse; 3: notifications; 4: System Settings; 5: language.</figcaption>
+</figure>
+
 ## Choose translation settings and start
 
 Open **Settings** for a pending job, or select **Start** to open the same settings dialog. Then:
@@ -25,7 +33,15 @@ Open **Settings** for a pending job, or select **Start** to open the same settin
 3. Optionally choose **Protected vocabulary**. Only groups matching both selected languages are listed. Terms in the selected group are preserved exactly; clear the field to translate without protected terms.
 4. Select **Save settings** to keep the choices and leave the job pending, or **Save and start** to save them and begin translation immediately. **Cancel** closes the dialog without submitting these changes.
 
-The app may clear a previously selected vocabulary group if you change the language pair and the group no longer matches. A general user can use compatible vocabulary but cannot edit it. Moderators and administrators have vocabulary editing rights subject to Base and ownership rules; see [Access control](../reference/access-control).
+The app may clear a previously selected vocabulary group if you change the language pair and the group no longer matches. By default, general users can use compatible vocabulary but cannot edit it. Editing capabilities are configurable, while Base and ownership rules still apply; see [Access control](../reference/access-control).
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-translation-settings.png">
+    <img src="/excel-convert-docs/img/user-guide-translation-settings.png" alt="Annotated translation settings dialog. Numbers identify worksheet selection, source and target languages, protected vocabulary, and save or start actions." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-translation-settings-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: worksheets; 2: source language; 3: target language; 4: protected vocabulary; 5: save or start.</figcaption>
+</figure>
 
 ## Monitor, retry, or cancel
 
@@ -61,6 +77,4 @@ flowchart TD
   K -->|Completed| M[Preview or download translated workbook]
 ```
 
-## Screenshot status
-
-No annotated screenshots have been captured for upload recovery, translation settings, or job actions. This guide describes source-observed controls; capture screenshots against the verified application before publishing a visual walkthrough.
+The images show the workspace and settings controls; they do not represent a live account or workbook. Upload interruptions, retries, and cancellation are described in the steps above and the flow diagram.

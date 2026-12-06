@@ -4,7 +4,7 @@ The NestJS API authenticates users, manages translation jobs and exposes REST an
 
 ## Local development
 
-Use Node.js 22+, npm, PostgreSQL and Ollama. Configure the root `.env` as described in the [root guide](../../../README.md), then run `docker compose up -d postgres` from the root to start PostgreSQL. Start Ollama and pull the configured model. From this directory:
+Use Node.js 22+, npm, PostgreSQL and Ollama. Follow the [root guide](../../../README.md) to initialize the native database and preview assets, configure the API and web environment files, and start Ollama with the configured model. Run `npm run dev` from the repository root to start the native development stack. To work on the API separately from this directory:
 
 ```sh
 cp .env.example .env
@@ -26,17 +26,24 @@ WEB_ORIGIN=http://localhost:5173
 DATABASE_URL=postgresql://excel_translator:localdbpassword@localhost:5432/excel_translator?schema=public
 DATA_DIR=./data
 JWT_SECRET=local-development-signing-secret-change-before-deployment
-AUTH_USERNAME=user
-AUTH_PASSWORD=localpassword
 LOCAL_AUTH_ENABLED=true
-AUTH_BOOTSTRAP_ENABLED=true
-ADMIN_USERNAMES=user
+ADMIN_USERNAMES=
 KEYCLOAK_ENABLED=false
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=gemma4:latest
 ```
 
-These credentials are for local development. `npm run dev` starts watch mode. The health endpoint is `http://localhost:3000/excel-convert` and GraphQL is at `/excel-convert/graphql`. When enabled, bootstrap creates the configured local account on first successful login; changing the environment password does not overwrite an existing account.
+These values are examples for local development, not deployment secrets. The API's `npm run dev` starts watch mode. The health endpoint is `http://localhost:3000/excel-convert` and GraphQL is at `/excel-convert/graphql`. On an empty database, use the one-time setup secret and the setup screen to create the first administrator; environment variables do not create an account on login. `ADMIN_USERNAMES` is an optional legacy-role fallback, not the initial password. See the [installation guide](../../docs/DEPLOYMENT.md#first-installation-and-account-access).
+
+## Workbook preview parser
+
+The API uses SheetJS 0.20.3 from the vendor's official CDN tarball because the
+public npm registry's `xlsx` package is outdated. The exact tarball URL is
+declared in `package.json`; `package-lock.json` records its SHA-512 integrity
+for reproducible installs. A clean install requires access to
+`cdn.sheetjs.com`. See the [official Node.js installation guide](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/).
+When updating this dependency, retain the lockfile integrity and run the
+workbook preview and translation regression tests.
 
 ## Translation capacity
 

@@ -24,4 +24,22 @@ for (const locale of ["en", "ja"]) {
     assert.match(anchor, /\btarget="_self"/);
     assert.doesNotMatch(anchor, /<svg\b[^>]*\baria-label=/);
   });
+
+  test(`${locale} database and BOM references are built and linked`, () => {
+    const localeDirectory = locale === "ja" ? "ja" : "";
+    const localePrefix = locale === "ja" ? "/ja" : "";
+    const docs = path.join(__dirname, "..", "build", localeDirectory, "docs");
+    const home = fs.readFileSync(path.join(docs, "index.html"), "utf8");
+    const pages = [
+      ["database-design", locale === "ja" ? "データベース構成とテーブル設計" : "Database architecture and table designs"],
+      ["bill-of-materials", locale === "ja" ? "ソフトウェアとインフラの構成部品表" : "Software and infrastructure bill of materials"],
+    ];
+    for (const [slug, title] of pages) {
+      const url = `/excel-convert-docs${localePrefix}/docs/reference/${slug}`;
+      const html = fs.readFileSync(path.join(docs, "reference", slug, "index.html"), "utf8");
+      assert.ok(home.includes(`href="${url}"`), `Home page should link to ${url}`);
+      assert.ok(html.includes(title), `${url} should contain its localized title`);
+      assert.ok(html.includes(`href="${url}"`), `Sidebar should link to ${url}`);
+    }
+  });
 }

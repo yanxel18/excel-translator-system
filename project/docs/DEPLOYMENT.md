@@ -33,13 +33,13 @@ or production deployment is created here.
 ## Start the services
 
 1. Copy the repository root `.env.example` to `.env`.
-2. Set unique, long values for `POSTGRES_PASSWORD`, `AUTH_PASSWORD`, and `JWT_SECRET`. Use a URL-safe value for `POSTGRES_PASSWORD` because Compose inserts it into both the PostgreSQL setting and the connection URL; `openssl rand -hex 32` produces a suitable database password.
-3. Set `WEB_ORIGIN` and `VITE_API_URL` to the origins used by the browser. `WEB_ORIGIN` may contain comma-separated allowed frontend origins; `VITE_API_URL` includes the API base path. Set `PASSWORD_RESET_ORIGIN` to one browser-reachable origin for email links when the first `WEB_ORIGIN` is not the intended address. It must be a single HTTP(S) origin without a path; the API adds `BASE_PATH`.
+2. Set unique, long values for `POSTGRES_PASSWORD`, `JWT_SECRET`, and `SMTP_ENCRYPTION_KEY`. Use a URL-safe value for `POSTGRES_PASSWORD` because Compose inserts it into both the PostgreSQL setting and the connection URL; `openssl rand -hex 32` produces a suitable database password. Create the first account through the setup screen rather than configuring an account password in environment variables.
+3. Set `WEB_ORIGIN` and `VITE_API_URL` to the origins used by the browser. `WEB_ORIGIN` may contain comma-separated allowed frontend origins; `VITE_API_URL` includes the API base path. Set `PASSWORD_RESET_ORIGIN` to one browser-reachable origin for email links when the first `WEB_ORIGIN` is not the intended address. It must be a single origin without a path; the API adds `BASE_PATH`. Use HTTPS for non-loopback hosts; HTTP is allowed only for `localhost`, `127.0.0.1`, and `[::1]`. An invalid origin prevents reset email delivery and is logged by the API without revealing account eligibility to the requester.
    Set `VITE_SYSTEM_TITLE` consistently for the API and web application so password-reset emails and the interface use the same title. The supplied Compose configuration passes the root value to both.
 4. Set `OLLAMA_URL` to the address reachable from the API container. When Ollama runs on the Docker host, the default `host.docker.internal` address is configured.
 5. Start the services with `docker compose up --build -d`.
 
-The frontend is served at `/excel-convert/`, the API health endpoint is `/excel-convert`, and the GraphQL endpoint is `/excel-convert/graphql`. PostgreSQL migrations are applied by the API container before it starts. PostgreSQL data and uploaded workbooks persist in named Docker volumes. With the default `AUTH_BOOTSTRAP_ENABLED=true`, the API creates the configured local account at its first successful username login if that account does not exist yet; it never overwrites an existing account.
+The frontend is served at `/excel-convert/`, the API health endpoint is `/excel-convert`, and the GraphQL endpoint is `/excel-convert/graphql`. PostgreSQL migrations are applied by the API container before it starts. PostgreSQL data and uploaded workbooks persist in named Docker volumes. An empty database requires the one-time setup flow described below; login does not create an account.
 
 The frontend base path and API base path are configured separately using `VITE_BASE_PATH` and `BASE_PATH`; keep both set to `/excel-convert` for the supplied nginx configuration and health check. If the service is exposed through a TLS reverse proxy, forward the `/excel-convert` path and set `WEB_ORIGIN` and `VITE_API_URL` to the public HTTPS addresses.
 
@@ -51,6 +51,15 @@ The API container applies pending Prisma migrations before serving requests. Bac
 
 If a migration fails, keep the database and logs intact, confirm the migration status with the database operator, and use a reviewed forward migration or restore the paired volume backup if recovery requires rollback. Do not use `prisma migrate dev` or `migrate reset` against production, delete application data, or edit `_prisma_migrations` to make a failed deployment appear successful. After recovery, redeploy the reviewed image and verify API readiness, the system-info response, and an authenticated workbook workflow before returning traffic.
 
+Session revocations are stored in the database. Restoring an older backup can
+remove later revocations and make still-valid signed-out tokens usable again.
+Before returning traffic, rotate the application JWT signing secret and revoke
+affected identity-provider sessions at the provider. This signs out application
+sessions. If SMTP credential encryption used the old `JWT_SECRET` as its
+fallback key, preserve that old value as `SMTP_ENCRYPTION_KEY` before rotating
+the JWT secret, or re-enter the SMTP password after rotation. Store both
+secrets securely; never put them in the backup notes.
+
 ## Translation concurrency and recovery
 
 Set `MAX_CONCURRENT_TRANSLATIONS` to an integer from `1` to `5` (default `5`). It is validated at API startup. Starts and retries share one global limit across owners; when at capacity, the API returns HTTP `409` rather than queueing work. Change the setting in the deployment environment and restart the API to apply it.
@@ -61,7 +70,7 @@ After startup has acquired the singleton lock, persisted `PROCESSING` jobs are m
 
 ## Keycloak OIDC
 
-Set `ADMIN_USERNAMES` to a comma-separated list of administrator login names. These names are checked by the API for both protected setting endpoints and the admin-only section in Profile. An administrator can configure Keycloak there; the settings are stored in PostgreSQL and take effect for new sign-ins. The public login page receives only the enablement, server URL, realm, and client ID. `KEYCLOAK_*` environment values provide the initial/default config when no admin settings have been saved.
+Assign administrator roles in the application. For legacy accounts with no saved access level, `ADMIN_USERNAMES` may contain a comma-separated list of administrator usernames; a saved role takes precedence. The API also uses the configured names when protecting recoverable sign-in paths. An account with the system-settings capability can configure Keycloak in System Settings; the settings are stored in PostgreSQL and take effect for new sign-ins. The public login page receives only the enablement, server URL, realm, and client ID. `KEYCLOAK_*` environment values provide the initial/default config when no settings have been saved.
 
 The browser client must be a public Keycloak client with Standard Flow enabled, PKCE using S256, the app URL in its valid redirect URIs, and the app origin in Web Origins. The Keycloak token is verified by the API and exchanged for an application JWT; the browser adapter keeps Keycloak tokens in memory. Existing local accounts are not automatically merged with Keycloak identities. Authentication mode is stored in PostgreSQL: LOCAL disables provider sign-in, OIDC uses Keycloak, and HYBRID keeps both methods available. Remote Keycloak and issuer URLs must use HTTPS; HTTP is accepted only for loopback development.
 
@@ -74,7 +83,7 @@ ON CONFLICT ("id") DO UPDATE
 SET "mode" = 'LOCAL', "enabled" = false, "updatedAt" = CURRENT_TIMESTAMP;
 ```
 
-Local sign-in also requires `LOCAL_AUTH_ENABLED=true` and an enabled local-password account whose username appears in `ADMIN_USERNAMES`. If either prerequisite is absent, restore a usable local administrator through the approved operator process before switching modes; never put passwords in SQL or logs. Once access is restored, correct the provider configuration and select the intended mode through the administrator settings API.
+Local sign-in also requires `LOCAL_AUTH_ENABLED=true` and an enabled local-password account with an administrator role, or a legacy account without a saved role whose username appears in `ADMIN_USERNAMES`. If either prerequisite is absent, restore a usable local administrator through the approved operator process before switching modes; never put passwords in SQL or logs. Once access is restored, correct the provider configuration and select the intended mode through the administrator settings API.
 
 ## Workbook upload ingress
 

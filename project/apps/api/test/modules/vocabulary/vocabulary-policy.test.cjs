@@ -31,7 +31,10 @@ test("moderator read scope is limited to own Base when sharing is off, excluding
   const groupOwner = { accessLevel: "MODERATOR", baseId: "base-a" };
   const { service, listWhere } = serviceFor(owner, policy, [{ id: "group-a", owner: groupOwner }]);
   const result = await service.list("actor-id");
-  assert.deepEqual(listWhere(), { owner: { accessLevel: { not: "ADMINISTRATOR" }, baseId: "base-a" } });
+  assert.deepEqual(listWhere(), { owner: {
+    OR: [{ accessLevel: { not: "ADMINISTRATOR" } }, { accessLevel: null }],
+    baseId: "base-a",
+  } });
   assert.equal(result[0].canEdit, true);
 });
 
@@ -69,7 +72,9 @@ test("cross-Base sharing widens reads without widening edit rights", async () =>
   const moderator = serviceFor({ accessLevel: "MODERATOR", baseId: "base-b", username: "moderator" }, shared,
     [{ id: "other-base", ownerId: "someone", owner: { accessLevel: "MODERATOR", baseId: "base-a" } }]);
   const moderatorGroups = await moderator.service.list("actor-id");
-  assert.deepEqual(moderator.listWhere(), { owner: { accessLevel: { not: "ADMINISTRATOR" } } });
+  assert.deepEqual(moderator.listWhere(), { owner: {
+    OR: [{ accessLevel: { not: "ADMINISTRATOR" } }, { accessLevel: null }],
+  } });
   assert.equal(moderatorGroups[0].canEdit, false);
 });
 

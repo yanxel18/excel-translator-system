@@ -166,17 +166,26 @@ legacy-equivalent Administrator, Moderator, and General defaults and
 administrator-configurable cross-Base vocabulary sharing. The API uses strict
 matrix validation, optimistic version checks, redacted administrative audit
 records, fail-closed missing capabilities, and a guard that preserves the
-Administrator recovery capabilities. If the policy table is missing, a legacy
-fallback uses role defaults; those defaults can restore permissions or
-cross-Base sharing disabled by a saved policy. This unresolved risk is recorded
-in [the security review](../SECURITY-REVIEW.md). Effective permissions are
+Administrator recovery capabilities. A legacy fallback previously restored
+role defaults when the policy table was missing and could re-enable disabled
+capabilities or cross-Base sharing. That fallback has been removed; missing
+tables and rows fail closed. Unit, HTTP and disposable PostgreSQL tests verify
+denial and restoration of a restrictive policy. Effective permissions are
 returned by the profile API and drive the shell, settings, workspace, history,
 vocabulary, profile, and notification controls. REST and GraphQL operations
 retain resource-owner checks. Focused API policy/GraphQL/vocabulary tests
 passed 12/12; the access-policy UI E2E tests passed 3/3; API build, web TypeScript
 check, and web build passed. Exhaustive route-by-route real-database and UI
 action coverage, including a persistence check across an API restart, remains
-open.
+open. A disposable PostgreSQL and authenticated HTTP test now covers
+moderator/general/administrator vocabulary visibility, legacy null roles and
+configured legacy administrators, cross-Base sharing, unassigned users, edit
+boundaries, translation settings, policy persistence and Base reassignment
+after restart. Further PostgreSQL/HTTP checks reproduce and verify protection
+against demoting the last legacy administrator, count another eligible legacy
+administrator, and preserve explicit-role precedence. Access descriptions
+now distinguish configurable user/settings permissions from administrator-only
+policy editing in English, Japanese, and Chinese.
 
 Local verification note (2026-12-05): The root agent applied the policy migration
 and restarted the native API. CUA confirmed the app shell, history, and settings
@@ -245,11 +254,21 @@ GENERAL-user browser walkthrough remains part of the open route/action audit.
 - [ ] Complete English/Japanese Docusaurus module guides with annotated real
   screenshots, prerequisites, roles, field/button behavior, outcomes, errors,
   recovery steps, and Mermaid process diagrams.
+- [x] Publish bilingual database architecture, an ERD, all 21 application table
+  designs, and software/infrastructure BOMs. Schema/lockfile checks and four
+  browser cases cover both languages, light/dark modes, and keyboard scrolling.
 - System Settings progress: the English and Japanese guides now document that
   changing the application language preserves unsaved password-reset template
-  edits. The Docusaurus build succeeds for both locales and both guide routes
-  return HTTP 200. Real annotated screenshots and the remaining module guides
-  are still outstanding.
+  edits. The 2026-12-06 documentation update adds annotated application
+  screenshots for sign-in, workspace, translation settings, history actions,
+  vocabulary, access levels, email settings, profile, and notifications; adds
+  English/Japanese profile, notifications, and local development guides; and
+  adds process diagrams. Earlier browser checks across nine routes per language
+  missed blank screenshot backgrounds. The screenshots and numbered overlays
+  now render together, with automated pixel and alignment checks in seven guides
+  per language at desktop and mobile widths. Screen-reader testing, the remaining
+  user-facing module guides, and broader security/file-handling documentation
+  are still open.
 - [ ] Finish security and file-handling documentation, update the README and
   `project/docs/TECHNICAL.md`, and keep all claims tied to tested behavior.
 - [ ] Reach and report 90–100% measured coverage for the agreed backend and
@@ -267,7 +286,12 @@ GENERAL-user browser walkthrough remains part of the open route/action audit.
 - Current credential-free browser baseline passes 266/266 after repairing
   stale navigation, login, API-path, history, and layout fixtures. Real-login and
   separately deployed-stack specs are excluded, not counted as passing.
-- The security review records three unresolved medium-severity findings.
+- The five reviewed code-level security findings have fixes and focused
+  regression evidence. Sign-out now revokes the current application token;
+  PostgreSQL and restart tests preserve other sessions and running jobs.
+  Missing access-policy tables and rows fail closed. Reset links require HTTPS
+  outside loopback development addresses. Independent provider SSO sessions
+  and dependency advisories remain separately scoped.
   Container dependency installation also reported high and critical advisories
   that have not been independently triaged for reachability.
 - HTTP permission regression checks pass: 22 allowed/denied cases across
@@ -280,13 +304,20 @@ GENERAL-user browser walkthrough remains part of the open route/action audit.
   web title configuration. Local API and web environment files must use the
   same value; mail-client verification remains deferred.
 
+- SheetJS now uses the vendor's pinned 0.20.3 CDN tarball rather than the
+  outdated public npm `xlsx` package. The lockfile records SHA-512 integrity;
+  API build and workbook-preview parsing checks cover Unicode values across
+  multiple sheets. `npm audit --omit=dev` no longer reports `xlsx`, but 20
+  other advisories remain to be triaged, so the dependency audit is still open.
+
 - Password-reset emails now include a styled HTML version with a localized
   reset button alongside the existing plain-text message. Custom template text
   is escaped for HTML. Email-client rendering and delivery remain unverified.
 
 - Reset emails now use a single validated origin, selected from
   `PASSWORD_RESET_ORIGIN` or the first `WEB_ORIGIN`, instead of concatenating
-  the complete CORS origin list. Live reset and multi-origin checks remain open.
+  the complete CORS origin list. Non-loopback HTTP origins are rejected before
+  reset tokens are created. Live reset and multi-origin checks remain open.
 
 - Email test delivery now maps SMTP authentication (including response 535)
   and connection failures to user-readable, localized messages without showing
@@ -329,9 +360,9 @@ GENERAL-user browser walkthrough remains part of the open route/action audit.
   source hashes; null historical values can still be backfilled from evidence.
   Trigger behavior and migration rollback remain unverified.
 
-- Sign-out currently clears the browser token without revoking the issued API
-  token; see audit finding V10-AUTH-01. Session-specific server revocation and
-  its authentication and cross-session behavior remain to be implemented.
+- Sign-out now revokes the current API token; see audit finding V10-AUTH-01.
+  A rejected or otherwise unconfirmed sign-out shows a warning after local
+  cleanup, including when the server responds with 401.
 
 - Upload-session status and cancellation remain owner-scoped and available
   after the create-jobs capability is revoked; creation, chunk transfer, and

@@ -12,6 +12,8 @@ export const AuthenticationApi = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     }),
+  logout: (token: string, signal?: AbortSignal) =>
+    request<{ success: boolean }>("/auth/logout", { method: "POST", signal }, token),
   exchangeKeycloakToken: (accessToken: string) =>
     request<{ access_token: string }>("/auth/oidc/exchange", {
       method: "POST",

@@ -11,6 +11,8 @@ const sidebars: SidebarsConfig = {
         'user-guide/translate-workbook',
         'user-guide/vocabulary',
         'user-guide/translation-history',
+        'user-guide/notifications',
+        'user-guide/profile',
         'user-guide/system-settings',
         'user-guide/workbook-output',
       ],
@@ -18,7 +20,14 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'System reference',
-      items: ['reference/access-control', 'reference/file-handling', 'reference/architecture'],
+      items: [
+        'reference/access-control',
+        'reference/file-handling',
+        'reference/architecture',
+        'reference/database-design',
+        'reference/bill-of-materials',
+        'reference/development-and-deployment',
+      ],
     },
   ],
 };

@@ -20,6 +20,7 @@ import { hashPassword, verifyPassword } from "../authentication/passwords";
 import { resolveKeycloakSettings } from "../authentication/keycloak-verifier.service";
 import { PrismaService } from "../persistence/prisma.service";
 import { baseAcronym } from "../base-management/base-validation";
+import { configuredAdminNames, effectiveAccessLevel, isConfiguredAdminName } from "../access-control/access-level";
 
 type VersionedUserSource = {
   id: string;
@@ -49,13 +50,6 @@ const userDetailSelect = {
   identities: { select: { provider: true, providerUsername: true } },
 };
 const sortFields = ["gid", "username", "fullName", "email", "base", "enabled"] as const;
-const configuredAdminNames = () =>
-  (process.env.ADMIN_USERNAMES || "")
-    .split(",")
-    .map((name) => name.trim().toLowerCase())
-    .filter(Boolean);
-const isConfiguredAdminName = (username: string, names: string[]) =>
-  names.includes(username.toLowerCase());
 
 @Injectable()
 export class AdminUsersService {
@@ -101,7 +95,7 @@ export class AdminUsersService {
       email: user.email,
       baseAcronym: user.base?.code ?? null,
       enabled: user.enabled,
-      accessLevel: user.accessLevel ?? "GENERAL",
+      accessLevel: effectiveAccessLevel(user.accessLevel, user.username),
     };
   }
 
@@ -316,14 +310,23 @@ export class AdminUsersService {
             select: userDetailSelect,
           });
           if (!current) throw new NotFoundException("User not found.");
-          const removingAdministrator = current.accessLevel === "ADMINISTRATOR" &&
+          const configuredAdmins = configuredAdminNames();
+          const removingAdministrator = effectiveAccessLevel(current.accessLevel, current.username) === "ADMINISTRATOR" &&
             (data.enabled === false || (data.accessLevel !== undefined && data.accessLevel !== "ADMINISTRATOR"));
           if (current.enabled && removingAdministrator) {
-            const otherAdministrators = await tx.user.count({
+            const otherAdministrators = await client.user.count({
               where: { id: { not: userId }, enabled: true, accessLevel: "ADMINISTRATOR" },
             });
-            if (!otherAdministrators)
-              throw new BadRequestException("Cannot disable or demote the last administrator.");
+            if (!otherAdministrators) {
+              const legacyUsers = configuredAdmins.length
+                ? await client.user.findMany({
+                    where: { id: { not: userId }, enabled: true, accessLevel: null },
+                    select: { username: true },
+                  })
+                : [];
+              if (!legacyUsers.some((user) => isConfiguredAdminName(user.username, configuredAdmins)))
+                throw new BadRequestException("Cannot disable or demote the last administrator.");
+            }
           }
           if (baseCode !== undefined) {
             const base = await client.base.findUnique({ where: { code: baseCode }, select: { id: true } });
@@ -331,7 +334,6 @@ export class AdminUsersService {
             data.baseId = base.id;
           }
 
-          const configuredAdmins = configuredAdminNames();
           if (
             updatedUsername !== undefined &&
             isConfiguredAdminName(current.username, configuredAdmins) !==

@@ -6,7 +6,7 @@
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
     "build": "docusaurus build",
-    "test:navigation": "npm run build && node --test test/navigation.test.cjs",
+    "test:navigation": "npm run build && node --test test/navigation.test.cjs test/reference-inventory.test.cjs",
     "serve:private": "docusaurus serve --host 127.0.0.1 --port 3001",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

@@ -45,6 +45,73 @@ test("SMTP failure does not reveal whether a local account exists", async () => 
   assert.equal(removed, true);
 });
 
+test("password-reset links require HTTPS except on loopback without revealing account eligibility", async (t) => {
+  const keys = ["LOCAL_AUTH_ENABLED", "PASSWORD_RESET_ORIGIN", "WEB_ORIGIN", "BASE_PATH"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.LOCAL_AUTH_ENABLED = "true";
+  process.env.WEB_ORIGIN = "https://safe.example.test";
+  process.env.BASE_PATH = "/excel-convert";
+  let delivered;
+  let created;
+  let removed;
+  const warnings = [];
+  const prisma = {
+    user: { findFirst: async () => ({ id: "u1", email: "person@example.test", username: "person", enabled: true, passwordHash: "hash" }) },
+    passwordResetToken: {
+      count: async () => 0,
+      create: async () => { created = true; },
+      deleteMany: async () => { removed = true; },
+    },
+  };
+  const service = new AuthenticationService({}, prisma, { getSettings: async () => ({ mode: "LOCAL" }) }, {}, {
+    sendPasswordReset: async (_recipient, _language, url) => { delivered = url; },
+  });
+  service.logger.warn = (message) => warnings.push(message);
+  const request = { email: "person@example.test", language: "en" };
+  for (const [origin, allowed] of [
+    ["http://app.example.test", false],
+    ["http://localhost.example.test", false],
+    ["http://192.168.1.10:5173", false],
+    ["http://localhost:5173", true],
+    ["http://127.0.0.1:5173", true],
+    ["http://[::1]:5173", true],
+    ["https://app.example.test", true],
+  ]) {
+    process.env.PASSWORD_RESET_ORIGIN = origin;
+    delivered = undefined;
+    created = false;
+    removed = false;
+    assert.deepEqual(await service.requestPasswordReset(request), { sent: true }, origin);
+    if (allowed) {
+      assert.equal(new URL(delivered).origin, origin);
+      assert.equal(created, true);
+      assert.equal(removed, false);
+    } else {
+      assert.equal(delivered, undefined, origin);
+      assert.equal(created, false, origin);
+      assert.equal(removed, false, origin);
+    }
+  }
+  delete process.env.PASSWORD_RESET_ORIGIN;
+  process.env.WEB_ORIGIN = "http://app.example.test, https://safe.example.test";
+  delivered = undefined;
+  created = false;
+  assert.deepEqual(await service.requestPasswordReset(request), { sent: true });
+  assert.equal(delivered, undefined);
+  assert.equal(created, false);
+  process.env.WEB_ORIGIN = "http://127.0.0.1:5173, https://safe.example.test";
+  await service.requestPasswordReset(request);
+  assert.equal(new URL(delivered).origin, "http://127.0.0.1:5173");
+  assert.equal(warnings.length, 4);
+  assert.ok(warnings.every((message) => /origin/i.test(message)));
+});
+
 test("local reset requests store only a token hash and reset once while revoking sessions", async () => {
   process.env.LOCAL_AUTH_ENABLED = "true";
   process.env.WEB_ORIGIN = "https://app.example.test";

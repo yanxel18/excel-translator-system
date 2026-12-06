@@ -1,0 +1,43 @@
+---
+title: Notifications
+description: Review private updates about your workbook translation jobs.
+---
+
+# Notifications
+
+The notification bell in the application header shows the unread count for the signed-in account. Open **Notifications** from the bell or the application navigation to review job updates. Notifications are personal; they do not provide access to another user's workbook or job.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-notifications.png">
+    <img src="/excel-convert-docs/img/user-guide-notifications.png" alt="Annotated Notifications page. Numbers identify Refresh and an unread notification card showing its title, message, time, and New status." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-notifications-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with a synthetic completed-job notification. Select the image to view it at full size. 1: refresh; 2: notification card.</figcaption>
+</figure>
+
+## Read and refresh updates
+
+The feed can include queued, started, completed, failed, interrupted, and cancelled translation events. Each card shows a localized title and message, its relative time, and a **New** badge while unread. Selecting an unread card marks it as read and updates the header count.
+
+The page displays ten notifications at a time. Use the page controls to move through older results. Select **Refresh** to reload the latest feed. If the request fails, use **Retry** beside the error message. An empty feed displays **No notifications yet**; a selected notification that has expired from the feed is reported as unavailable.
+
+## Troubleshooting
+
+- **The bell count does not match the page:** select **Refresh** and allow the list to finish loading. The count and feed are requested separately.
+- **A notification is missing:** verify the signed-in account and use the page controls; notifications are scoped to their owner.
+- **The feed shows an error:** select **Retry**, then check API availability and session validity.
+- **A notification says translation failed or was interrupted:** open [Translation history](./translation-history), review the job status and error, and retry only after addressing the cause.
+- **The workbook link or output is unavailable:** a notification does not bypass job ownership or status checks. Open the job in Translation history and use its available preview or download action.
+
+```mermaid
+flowchart TD
+  A[Translation job changes state] --> B[Create owner-scoped notification]
+  B --> C[Update unread-count feed]
+  C --> D[User opens Notifications]
+  D --> E[Load feed in pages of ten]
+  E --> F{Unread card selected?}
+  F -->|No| G[Continue browsing or refresh]
+  F -->|Yes| H[Mark that notification as read]
+  H --> I[Refresh unread count]
+  G -->|Older results| E
+```

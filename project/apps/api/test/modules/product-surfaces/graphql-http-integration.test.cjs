@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { Test } = require("@nestjs/testing");
+const { ServiceUnavailableException } = require("@nestjs/common");
 const { GraphQLSchemaBuilderModule } = require("@nestjs/graphql");
 const {
   ProductSurfacesResolver,
@@ -82,6 +83,8 @@ test("GraphQL HTTP authenticates, forwards owner and validates inputs", async ()
               : null,
           login: async () => ({ access_token: "test-token" }),
           verifySession: async (token) => {
+            if (token === "store-unavailable")
+              throw new ServiceUnavailableException("Session validation is temporarily unavailable.");
             if (token !== "valid") throw new Error();
             return { userId: "owner-id" };
           },
@@ -135,6 +138,10 @@ test("GraphQL HTTP authenticates, forwards owner and validates inputs", async ()
     assert.equal(
       (await request("{ history { nextCursor } }", "invalid")).status,
       401,
+    );
+    assert.equal(
+      (await request("{ history { nextCursor } }", "store-unavailable")).status,
+      503,
     );
     const valid = await (
       await request("{ history { nextCursor } }", "valid")

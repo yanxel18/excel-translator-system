@@ -53,6 +53,8 @@ Current storage uses server-generated identifiers under `DATA_DIR`; submitted na
 
 See [ARTIFACT-CLEANUP.md](ARTIFACT-CLEANUP.md) for queue behavior and operator recovery boundaries.
 
+The bilingual Docusaurus reference includes the [database architecture, ERD, and table designs](../docs-site/docs/reference/database-design.mdx) and the [software and infrastructure bill of materials](../docs-site/docs/reference/bill-of-materials.mdx). It distinguishes database constraints from application behavior and direct dependencies from a complete SBOM.
+
 New resumable upload sessions record the uploader's username/GID and Base ID/code at session creation and copy that snapshot into the completed job. Legacy multipart reception records the same snapshot before receiving bytes. Existing sessions and jobs retain null snapshot fields, meaning historical values are unknown. The snapshot is metadata, not an authorization key; access continues to use the current owner ID. New resumable and legacy uploads also record a server-computed SHA-256 of the source file using streaming I/O; older jobs retain an unknown digest. Database triggers reject changes to captured snapshots, source hashes and stored artifact names, while leaving unknown historical values available for an evidence-based backfill. Translation processing checks a recorded digest before using the source bytes; downloads do not yet recheck it, and jobs without a recorded digest retain legacy behavior. New jobs store original and translated download names using a sanitized stem, UTC upload timestamp, job ID and artifact role; old jobs without stored names use a generated fallback, with job creation time if no snapshot exists. A documented retention lifecycle remains open. These changes have been built but await the deferred database, integrity, download, and recovery checks.
 
 ### Upload and artifact safety
@@ -77,6 +79,21 @@ Language switches retain unsaved permissions. Checkboxes and Base sharing
 cannot change while a save is pending; version conflicts preserve local edits
 and instruct the administrator to reload before retrying.
 
+## Session revocation
+
+New application tokens include a unique identifier so separate sign-ins do not
+share a token even when issued in the same second. Authenticated sign-out
+persists a SHA-256 digest of the current bearer token; REST, GraphQL and OIDC
+token exchange reject a revoked token. No raw bearer token is stored. Revocation
+survives API restarts and does not change the account-wide session version.
+Expired digests are removed on later sign-outs; a legacy token without an
+expiration keeps its digest indefinitely. Identical copies of an older token
+are indistinguishable and are revoked together.
+
+The browser clears its local token even when server revocation fails and warns
+the user. Requests already in flight may finish, and signing out of the
+application does not revoke a separate identity-provider SSO session.
+
 ## Native development routes
 
 The root `npm run dev` supervises native PostgreSQL, Nest API watch mode,
@@ -94,7 +111,7 @@ and serves WebAssembly with its proper MIME type. The docs return link is
 same-origin. Future hosting must preserve the prefixes and API streaming;
 there is no production Traefik deployment or sample upstream in this update.
 
-See [ACCESS-CONTROL.md](ACCESS-CONTROL.md) for the default role matrix and scope rules. `AccessPolicy` persists the role-to-capability matrix, policy version, and cross-Base vocabulary sharing flag. Administrators edit it in System Settings; updates use optimistic version checks and create management-audit records. The effective policy gates REST and GraphQL capabilities and drives frontend navigation/action availability. Administrator user/Base and system-settings capabilities remain required. Job ownership and vocabulary owner/Base rules still apply independently of role capability. If the policy table is missing during migration, the service falls back to the legacy defaults; verify migrations are applied before relying on a customized policy.
+See [ACCESS-CONTROL.md](ACCESS-CONTROL.md) for the default role matrix and scope rules. `AccessPolicy` persists the role-to-capability matrix, policy version, and cross-Base vocabulary sharing flag. Administrators edit it in System Settings; updates use optimistic version checks and create management-audit records. The effective policy gates REST and GraphQL capabilities and drives frontend navigation/action availability. Administrator user/Base and system-settings capabilities remain required. Job ownership and vocabulary owner/Base rules still apply independently of role capability. Protected operations fail closed if the policy table or row is missing; check migrations for a new installation and restore the saved policy from backup for an existing installation.
 
 Focused API and UI policy checks pass, but not every protected route and persisted-policy scenario has been exercised with live accounts for all three roles. Treat the default table as expected behavior, not evidence of a complete authorization certification.
 
