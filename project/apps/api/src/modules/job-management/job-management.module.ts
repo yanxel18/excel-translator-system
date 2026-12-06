@@ -5,6 +5,7 @@ import { TextExtractionModule } from "../text-extraction/text-extraction.module"
 import { TranslationModule } from "../translation/translation.module";
 import { AuthenticationModule } from "../authentication/authentication.module";
 import { ApplicationSettingsModule } from "../application-settings/application-settings.module";
+import { VocabularyModule } from "../vocabulary/vocabulary.module";
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ApplicationSettingsModule } from "../application-settings/application-s
     TranslationModule,
     AuthenticationModule,
     ApplicationSettingsModule,
+    VocabularyModule,
   ],
   controllers: [JobManagementController],
   providers: [DatabaseJobManagementService],

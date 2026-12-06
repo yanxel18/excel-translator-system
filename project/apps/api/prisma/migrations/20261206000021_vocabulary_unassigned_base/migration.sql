@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-vocabulary-unassigned-base', 'Protect vocabulary without a Base', 'When cross-Base sharing is off, users without a Base can access their own vocabulary without exposing other unassigned users'' groups.', '2026-12-05T23:59:00.000Z') ON CONFLICT ("id") DO NOTHING;

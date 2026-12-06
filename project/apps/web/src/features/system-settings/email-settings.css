@@ -1,0 +1,99 @@
+.email-settings {
+  min-width: 0;
+  width: 100%;
+}
+
+.email-settings-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  color: var(--mantine-color-text);
+  letter-spacing: -0.02em;
+}
+
+.email-settings-heading h2 svg {
+  flex: 0 0 auto;
+}
+
+.email-settings-heading > .mantine-Group-root > .email-settings-title-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  color: var(--visual-focus);
+  background: transparent;
+  border: 0;
+}
+
+.access-levels-title-icon,
+.vocabulary-title-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--visual-focus);
+}
+
+.email-settings-title-icon svg,
+.access-levels-title-icon svg,
+.vocabulary-title-icon svg {
+  color: currentColor;
+}
+
+.email-settings-section {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.email-settings-subheading {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.email-settings-test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--visual-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--visual-inset);
+}
+
+.email-settings-test-controls {
+  min-width: 0;
+}
+
+.email-settings-recipient {
+  flex: 1 1 16rem;
+  min-width: min(100%, 14rem);
+}
+
+.email-settings-actions {
+  border-top: 1px solid var(--visual-border);
+  padding-top: var(--mantine-spacing-md);
+}
+
+@media (max-width: 36em) {
+  .email-settings > .mantine-Stack-root > .mantine-Tabs-root > .mantine-Tabs-list {
+    flex-wrap: wrap;
+  }
+
+  .email-settings > .mantine-Stack-root > .mantine-Tabs-root > .mantine-Tabs-list > .mantine-Tabs-tab {
+    flex: 1 1 8rem;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .email-settings-test-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .email-settings-recipient,
+  .email-settings-test-controls > .mantine-Button-root,
+  .email-settings-actions > .mantine-Button-root {
+    width: 100%;
+  }
+}

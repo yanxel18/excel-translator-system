@@ -215,6 +215,7 @@ export default function MaintenanceSettingsPanel({ token }: { token: string }) {
             <CalendarClock
               size={20}
               aria-hidden="true"
+              color="var(--visual-focus)"
               style={{ verticalAlign: "middle", marginInlineEnd: 8 }}
             />
             {t("Maintenance notices")}

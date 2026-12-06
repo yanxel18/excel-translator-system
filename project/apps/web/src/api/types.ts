@@ -5,6 +5,16 @@ export interface Job {
   status: "PENDING" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "FAILED";
   fileName: string;
   fileSize: number;
+  uploadMetadata?: {
+    capturedAt: string | null;
+    username: string | null;
+    gid: string | null;
+    baseId: string | null;
+    baseCode: string | null;
+    sourceSha256: string | null;
+    originalArtifactName: string | null;
+    translatedArtifactName: string | null;
+  };
   progress: number;
   createdAt: string;
   updatedAt: string;
@@ -33,6 +43,7 @@ export interface VocabularyEntry {
 }
 
 export interface VocabularyGroup {
+  canEdit?: boolean;
   id: string;
   name: string;
   description: string | null;
@@ -75,7 +86,26 @@ export interface WorkbookPreview {
   sheets: { name: string; rows: string[][] }[];
 }
 
+export interface AccessCapabilities {
+  createJobs: boolean;
+  jobs: boolean;
+  vocabularyRead: boolean;
+  vocabularyCreate: boolean;
+  vocabularyEdit: boolean;
+  systemAdmin: boolean;
+  systemSettings: boolean;
+  profile: boolean;
+  notices: boolean;
+}
+
 export interface UserProfile {
+  accessLevel?: "ADMINISTRATOR" | "MODERATOR" | "GENERAL";
+  accessPolicy?: {
+    role: "ADMINISTRATOR" | "MODERATOR" | "GENERAL";
+    capabilities: AccessCapabilities;
+    vocabularySharingAcrossBases: boolean;
+  };
+  canChangePassword?: boolean;
   id: string;
   gid?: string | null;
   username: string;
@@ -90,6 +120,7 @@ export interface UserProfile {
 export type AuthenticationMode = "LOCAL" | "OIDC" | "HYBRID";
 
 export interface OidcPublicConfig {
+  setupRequired?: boolean;
   mode: AuthenticationMode;
   enabled: boolean;
   url: string;

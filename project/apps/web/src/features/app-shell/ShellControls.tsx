@@ -30,12 +30,14 @@ export function AccountControls({
   profileLoadError,
   onNavigate,
   onSignOut,
+  signOutPending,
 }: {
   profile: UserProfile | null;
   profileLoading: boolean;
   profileLoadError: boolean;
   onNavigate: (view: View) => void;
   onSignOut: () => void;
+  signOutPending: boolean;
 }) {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const { t } = useLocale();
@@ -45,7 +47,9 @@ export function AccountControls({
       profile?.username?.trim() ||
       (profileLoading ? t("Loading profile…") : t("Account"));
   const email = profile?.email?.trim() || t("Email not provided");
-  const accountEmail = profileLoadError
+  const accountEmail = signOutPending
+    ? t("Signing out…")
+    : profileLoadError
     ? t("Could not load profile.")
     : profileLoading
       ? t("Loading profile…")
@@ -62,7 +66,7 @@ export function AccountControls({
               className="shell-account-trigger"
               aria-label={t("Account")}
               aria-describedby="shell-account-status"
-              aria-busy={profileLoading}
+              aria-busy={profileLoading || signOutPending}
             >
               <Avatar
                 className="shell-gid-identicon"
@@ -114,6 +118,7 @@ export function AccountControls({
             <Menu.Item
               color="red"
               leftSection={<LogOut size={16} />}
+              disabled={signOutPending}
               onClick={onSignOut}
             >
               {t("Sign out")}

@@ -1,0 +1,55 @@
+---
+title: Local development and deployment paths
+description: Start the native development services and understand the same-origin subpaths.
+---
+
+# Local development and deployment paths
+
+The supported local development workflow starts the project services as native processes. From the repository root, run `npm run dev` after completing the installation and environment setup in the root README. It starts PostgreSQL, the Nest API in watch mode, Vite, and ibisOffice. Start the documentation server separately with `npm run docs:dev`.
+
+Do not use `docker compose up --build -d` as the development workflow for this checkout. Do not remove the retained Docker database volume as part of native startup or migration. Keep the project processes under the terminal that started them; a second supervisor for the same PostgreSQL cluster should fail without stopping the first.
+
+## Local routes
+
+| Browser route | Service |
+|---|---|
+| `http://localhost:5173/excel-convert/` | Vite-served application |
+| `http://localhost:5173/api/` | Vite proxy to the API's `/excel-convert` base path |
+| `http://localhost:5173/preview/` | ibisOffice workbook preview |
+| `http://localhost:5173/excel-convert-docs/docs/` | English Docusaurus guide |
+| `http://localhost:5173/excel-convert-docs/ja/docs/` | Japanese Docusaurus guide |
+| `http://127.0.0.1:3000/excel-convert` | API health endpoint |
+
+The API uses PostgreSQL for application data and connects to the configured Ollama service for translation. The Vite origin routes browser requests to the correct app, API, preview, and documentation paths. These are local development paths, not a public deployment.
+
+```mermaid
+flowchart LR
+  D[Developer terminal: npm run dev] --> P[Native PostgreSQL]
+  D --> A[Nest API watch mode]
+  D --> V[Vite on localhost:5173]
+  D --> I[ibisOffice preview]
+  O[Configured Ollama] --> A
+  A <--> P
+  B[Browser] -->|/excel-convert/| V
+  B -->|/api/| V
+  V -->|rewrite to /excel-convert| A
+  B -->|/preview/| V
+  V --> I
+  B -->|/excel-convert-docs/| V
+  Q[Separate terminal: npm run docs:dev] --> R[Docusaurus]
+  V --> R
+```
+
+## Startup and recovery checks
+
+1. Follow the root README for Node.js, PostgreSQL, environment files, Ollama, and pinned ibisOffice assets. Keep credentials in local environment files and do not commit them.
+2. Start the stack from the repository root with `npm run dev`. Keep the owning terminal open and use Ctrl+C there to stop the stack.
+3. Start Docusaurus in a second terminal with `npm run docs:dev`.
+4. Open `/excel-convert/` on port 5173 and check the API health endpoint on port 3000. Use the service output in the owning terminal to diagnose startup failures.
+5. If the API cannot connect to PostgreSQL, verify the native cluster and configured database URL. If preview is unavailable, check the ibisOffice startup output and local assets. Do not start a second stack or remove data to recover.
+
+## Hosting boundary
+
+Future hosting must preserve the `/excel-convert/`, `/api/`, `/preview/`, and `/excel-convert-docs/` paths, authorization headers, upload streaming, and download headers. Static assets must be served under their build-time prefixes. The application and preview should remain private to the authenticated tailnet; no public forwarding or Funnel route is configured here.
+
+Traefik and production deployment are deferred. This page documents the verified native development workflow and route contract; it is not a production deployment recipe. Use the repository's deployment documentation and obtain an approved deployment design before exposing services.

@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-reset-link-origin', 'Fix password reset links', 'Password reset emails now use one configured web address even when several browser origins are allowed.', '2026-12-05T11:47:52.000Z') ON CONFLICT ("id") DO NOTHING;

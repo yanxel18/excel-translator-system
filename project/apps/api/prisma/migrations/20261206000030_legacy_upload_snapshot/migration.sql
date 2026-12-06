@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-legacy-upload-snapshot', 'Preserve ownership for all uploads', 'Direct workbook uploads now record the uploader and Base details before receiving the file, matching resumable uploads.', '2026-12-05T23:59:59.500Z') ON CONFLICT ("id") DO NOTHING;

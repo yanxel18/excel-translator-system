@@ -1,0 +1,47 @@
+---
+title: アーキテクチャと処理フロー
+description: 主なアプリケーションモジュールとブック翻訳フロー。
+---
+
+# アーキテクチャと処理フロー
+
+このアプリケーションは React/Vite の Web クライアント、NestJS API、Prisma 経由の PostgreSQL、`DATA_DIR` 以下のローカルブック保存領域、翻訳用 Ollama で構成されます。オプションの ibisOffice サービスはブラウザー上のブックプレビューを提供します。API は認証、認可、アップロード、ジョブ管理、テキスト抽出、翻訳、履歴、通知、用語集、システム設定を担当します。
+
+```mermaid
+flowchart LR
+  Browser[React/Vite Web アプリ] -->|JWT 認証 HTTP| API[NestJS API]
+  API --> DB[(Prisma 経由 PostgreSQL)]
+  API --> Files[(非公開 DATA_DIR ファイル)]
+  API --> Extract[ブック検証とテキスト抽出]
+  Extract --> Translate[Ollama 翻訳サービス]
+  Translate --> Output[翻訳ブック作成]
+  Browser -. オプションのプレビュー .-> Preview[ibisOffice プレビューサービス]
+  API --> Notify[通知とジョブ状態]
+```
+
+## 翻訳ライフサイクル
+
+```mermaid
+sequenceDiagram
+  actor U as ユーザー
+  participant W as Web クライアント
+  participant A as API
+  participant D as PostgreSQL
+  participant F as ファイル保存領域
+  participant O as Ollama
+  U->>W: ブック、シート、言語を選択
+  W->>A: 認証済みリクエストでブックをアップロード
+  A->>A: ブックと処理上限を検証
+  A->>F: 生成ジョブ ID で元ファイルを保存
+  A->>D: 所有者付きジョブを作成
+  A-->>W: ジョブ ID を返す
+  A->>F: 選択したブックテキストを抽出
+  A->>O: テキストバッチを翻訳
+  O-->>A: 翻訳を返す
+  A->>F: 翻訳済みブックを作成
+  A->>D: 状態と使用量の推定値を保存
+  W->>A: 所有者単位のジョブ状態を確認
+  A-->>W: 進捗と完了状態を返す
+```
+
+ER 図、制約、テーブル設計は[データベース構成](./database-design.mdx)、ソフトウェアとインフラの構成要素は[構成部品表](./bill-of-materials.mdx)を参照してください。設定とサービス起動についてはルート README と `project/docs/DEPLOYMENT.md` を参照してください。システム監査と全モジュールの詳細な操作ガイドは作成中です。

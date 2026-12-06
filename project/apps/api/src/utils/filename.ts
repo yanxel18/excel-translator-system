@@ -14,3 +14,16 @@ export function normalizeUploadFilename(fileName: string): string {
     return fileName;
   return decoded;
 }
+
+export function workbookDownloadName(fileName: string, uploadedAt: Date, jobId: string, version: "original" | "translated"): string {
+  const cleaned = fileName.replace(/\.xlsx$/i, "")
+    .replace(/[<>:"/\\|?*\u0000-\u001f\u007f-\u009f]/g, "_")
+    .replace(/^\.+|[.\s]+$/g, "").trim();
+  let stem = "";
+  for (const character of cleaned || "workbook") {
+    if (Buffer.byteLength(stem + character, "utf8") > 140) break;
+    stem += character;
+  }
+  const timestamp = uploadedAt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return `${stem}_${timestamp}_${jobId}_${version}.xlsx`;
+}

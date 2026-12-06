@@ -14,6 +14,9 @@ import multer = require("multer");
 import { lastValueFrom, Observable, of } from "rxjs";
 import { UploadAdmissionService } from "./upload-admission.service";
 import { FileUploadService } from "./file-upload.service";
+import { DatabaseJobManagementService, UploadIdentitySnapshot } from "../job-management/database-job-management.service";
+
+export type UploadRequest = Request & { user: { userId: string }; uploadIdentity?: UploadIdentitySnapshot };
 
 @Injectable()
 export class UploadAdmissionInterceptor
@@ -22,6 +25,7 @@ export class UploadAdmissionInterceptor
   constructor(
     private readonly admission: UploadAdmissionService,
     private readonly uploads: FileUploadService,
+    private readonly jobs: DatabaseJobManagementService,
     @Inject(MULTER_MODULE_OPTIONS) private readonly options: multer.Options,
   ) {}
 
@@ -45,6 +49,8 @@ export class UploadAdmissionInterceptor
       | undefined;
     try {
       const http = context.switchToHttp();
+      const request = http.getRequest<UploadRequest>();
+      request.uploadIdentity = await this.jobs.captureUploadIdentity(request.user.userId);
       reception = await this.uploads.createReception();
       const receive = multer({
         ...this.options,
@@ -57,7 +63,7 @@ export class UploadAdmissionInterceptor
       }).single("file");
       await new Promise<void>((resolve, reject) => {
         receive(
-          http.getRequest<Request>(),
+          request,
           http.getResponse<Response>(),
           (error: unknown) => {
             if (error instanceof multer.MulterError)

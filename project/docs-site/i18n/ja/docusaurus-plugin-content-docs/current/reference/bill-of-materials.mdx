@@ -1,0 +1,95 @@
+---
+title: ソフトウェアとインフラの構成部品表
+---
+
+# ソフトウェアとインフラの構成部品表
+
+この一覧は、2026-12-06 時点のリポジトリ内設定と直接依存関係を人が確認できるようにまとめたものです。完全な機械可読 SBOM、脆弱性評価、ライセンス適合性の判定ではありません。パッケージの正確なバージョン、整合性情報、間接依存関係の正本は 4 つの `package-lock.json` です。イメージタグ、外部サービス、モデルのバージョンは別途変更される場合があります。
+
+## インフラとサービス
+
+| 構成要素 | 設定されたバージョンまたはイメージ | 用途と運用上の注意 |
+| --- | --- | --- |
+| Node.js | API と Web ビルドのイメージは `node:22-alpine`。ネイティブ環境では Node.js 22 以降が必要 | API と開発・ビルドツールを実行します。ドキュメントパッケージは Node.js 20 以降を要求しますが、スタック全体では API 依存関係のエンジン要件も満たす必要があります。 |
+| PostgreSQL | Compose は `postgres:16-alpine`。ネイティブ版は別途設定 | アプリケーションのデータベースです。Compose は名前付きボリューム `postgres-data` にデータを保存します。タグはマイナーバージョンやイメージダイジェストに固定されていません。 |
+| API | `project/apps/api/Dockerfile` からビルド | ポート 3000 の NestJS アプリケーション。Compose は起動前に Prisma マイグレーションを適用し、ブックを `api-data` ボリュームに保存します。 |
+| Web | Node.js でビルドし、Compose では `nginx:1.29-alpine` で配信 | 既定のホストポート 5173 の React/Vite クライアント。ネイティブ開発では Vite サーバーを使用します。 |
+| ドキュメント | Docusaurus 3.10.2、別個のネイティブサーバー | 英語と日本語のガイドはアプリケーションスタックとは別にビルド・配信し、通常はループバックのポート 3001 から Vite 経由で公開します。 |
+| 翻訳 | 外部 Ollama と設定可能なモデル | Compose の既定値は `host.docker.internal:11434` と `gemma4:latest` です。Ollama 本体とモデルは Compose に含まれません。バージョン、モデルの利用可否、ハードウェア要件は運用者の環境によります。 |
+| ブックプレビュー | ibisOffice Web 0.8.6、`nginx:1.29-alpine` で配信 | Compose の `preview` または `tailscale` の任意プロファイル。リリースアーカイブと SHA-256 は `deployment/ibis-preview/Dockerfile` に固定されています。WebGPU 対応ブラウザーと HTTPS または localhost が必要です。 |
+| 非公開リモートアクセス | `tailscale/tailscale:stable` | 任意の Compose `tailscale` プロファイルで、`tailscale-state` ボリュームを使用します。プレビューは認証済み tailnet 内に限定し、承認なしに一般公開しないでください。イメージタグはダイジェストに固定されていません。 |
+| 外部認証とメール | 運用者が設定する Keycloak/OIDC と SMTP | 任意の連携先であり、この Compose ファイルでは用意されません。 |
+
+Compose のアプリケーション、API、データベース、任意のプレビューの公開ポートは、既定でループバックにバインドされます。ネイティブ開発では `npm run dev` を実行し、ドキュメントは別途 `npm run docs:dev` でビルド・起動します。経路と設定は[ローカル開発とデプロイ](./development-and-deployment.mdx)を参照してください。通常の再起動や復旧のために永続ボリュームを削除しないでください。
+
+このデプロイに必要な CPU、メモリ、GPU、ストレージ容量はベンチマークや認証を受けていません。代表的なブックと選択したモデルを使って容量を見積もってください。アップロード上限の設定値は、検証済みのハードウェア要件ではありません。
+
+## 直接のソフトウェア依存関係
+
+`root`、`api`、`web`、`docs` は 4 つのパッケージマニフェストを示します。「実行時」と「開発」はマニフェストの区分であり、すべてのデプロイ済みイメージに含まれることを意味しません。ライセンス欄はロックファイルのメタデータを転記しています。**未記録**はロックファイルに値がないことを示し、ライセンスが存在しないという意味ではありません。配布前に上流のライセンスファイルと間接依存関係も確認してください。
+
+| スコープ | パッケージ | 固定バージョン | マニフェスト区分 | ロックファイルのライセンス |
+| --- | --- | --- | --- | --- |
+| `root` | `@playwright/test` | `1.65.0` | 開発 | `Apache-2.0` |
+| `root` | `playwright` | `1.65.0` | 開発 | `Apache-2.0` |
+| `api` | `@nestjs/common` | `10.4.22` | 実行時 | `MIT` |
+| `api` | `@nestjs/core` | `10.4.22` | 実行時 | `MIT` |
+| `api` | `@nestjs/graphql` | `12.2.2` | 実行時 | `MIT` |
+| `api` | `@nestjs/jwt` | `10.2.0` | 実行時 | `MIT` |
+| `api` | `@nestjs/passport` | `10.0.3` | 実行時 | `MIT` |
+| `api` | `@nestjs/platform-express` | `10.4.22` | 実行時 | `MIT` |
+| `api` | `@prisma/adapter-pg` | `7.10.1` | 実行時 | `Apache-2.0` |
+| `api` | `@prisma/client` | `7.10.1` | 実行時 | `Apache-2.0` |
+| `api` | `dotenv` | `18.0.10` | 実行時 | `BSD-2-Clause` |
+| `api` | `fast-xml-parser` | `5.11.2` | 実行時 | `MIT` |
+| `api` | `graphql` | `16.15.0` | 実行時 | `MIT` |
+| `api` | `graphql-http` | `1.23.1` | 実行時 | `MIT` |
+| `api` | `jsonwebtoken` | `9.0.3` | 実行時 | `MIT` |
+| `api` | `jszip` | `3.10.2` | 実行時 | `(MIT OR GPL-3.0-or-later)` |
+| `api` | `jwks-rsa` | `4.1.0` | 実行時 | `MIT` |
+| `api` | `multer` | `2.5.0` | 実行時 | `MIT` |
+| `api` | `nodemailer` | `10.6.3` | 実行時 | `MIT-0` |
+| `api` | `passport-local` | `1.0.0` | 実行時 | 未記録 |
+| `api` | `pg` | `8.23.1` | 実行時 | `MIT` |
+| `api` | `reflect-metadata` | `0.1.14` | 実行時 | `Apache-2.0` |
+| `api` | `rxjs` | `7.8.2` | 実行時 | `Apache-2.0` |
+| `api` | `xlsx` | `0.20.3` | 実行時 | `Apache-2.0` |
+| `api` | `@nestjs/cli` | `10.4.9` | 開発 | `MIT` |
+| `api` | `@nestjs/schematics` | `10.2.3` | 開発 | `MIT` |
+| `api` | `@nestjs/testing` | `10.4.22` | 開発 | `MIT` |
+| `api` | `@types/express` | `4.17.25` | 開発 | `MIT` |
+| `api` | `@types/jsonwebtoken` | `9.0.10` | 開発 | `MIT` |
+| `api` | `@types/multer` | `2.3.0` | 開発 | `MIT` |
+| `api` | `@types/node` | `20.19.43` | 開発 | `MIT` |
+| `api` | `@types/passport-local` | `1.0.38` | 開発 | `MIT` |
+| `api` | `prisma` | `7.10.1` | 開発 | `Apache-2.0` |
+| `api` | `typescript` | `5.9.3` | 開発 | `Apache-2.0` |
+| `web` | `@mantine/core` | `7.17.8` | 実行時 | `MIT` |
+| `web` | `@mantine/hooks` | `7.17.8` | 実行時 | `MIT` |
+| `web` | `keycloak-js` | `26.2.5` | 実行時 | `Apache-2.0` |
+| `web` | `lucide-react` | `1.71.0` | 実行時 | `ISC` |
+| `web` | `react` | `18.3.1` | 実行時 | `MIT` |
+| `web` | `react-dom` | `18.3.1` | 実行時 | `MIT` |
+| `web` | `@types/react` | `18.3.31` | 開発 | `MIT` |
+| `web` | `@types/react-dom` | `18.3.7` | 開発 | `MIT` |
+| `web` | `@vitejs/plugin-react` | `4.7.0` | 開発 | `MIT` |
+| `web` | `typescript` | `5.9.3` | 開発 | `Apache-2.0` |
+| `web` | `vite` | `4.5.14` | 開発 | `MIT` |
+| `docs` | `@docusaurus/core` | `3.10.2` | 実行時 | `MIT` |
+| `docs` | `@docusaurus/faster` | `3.10.2` | 実行時 | `MIT` |
+| `docs` | `@docusaurus/preset-classic` | `3.10.2` | 実行時 | `MIT` |
+| `docs` | `@docusaurus/theme-mermaid` | `3.10.2` | 実行時 | `MIT` |
+| `docs` | `@mdx-js/react` | `3.1.1` | 実行時 | `MIT` |
+| `docs` | `clsx` | `2.1.1` | 実行時 | `MIT` |
+| `docs` | `prism-react-renderer` | `2.4.1` | 実行時 | `MIT` |
+| `docs` | `react` | `19.3.1` | 実行時 | `MIT` |
+| `docs` | `react-dom` | `19.3.1` | 実行時 | `MIT` |
+| `docs` | `@docusaurus/module-type-aliases` | `3.10.2` | 開発 | `MIT` |
+| `docs` | `@docusaurus/tsconfig` | `3.10.2` | 開発 | `MIT` |
+| `docs` | `@docusaurus/types` | `3.10.2` | 開発 | `MIT` |
+| `docs` | `@types/react` | `19.3.3` | 開発 | `MIT` |
+| `docs` | `typescript` | `6.0.3` | 開発 | `Apache-2.0` |
+
+SheetJS の `xlsx` はバージョン未指定のパッケージではなく、API マニフェストに指定された上流の tarball から取得します。ibisOffice は AGPL-3.0-only または商用ライセンスのデュアルライセンスです。配布物のライセンスと通知を維持し、利用するデプロイ形態に適用される上流の条件を確認してください。コンテナベースイメージや外部サービスにもそれぞれのライセンスと更新方針があります。
+
+テーブル単位のデータ設計は[データベース構成とテーブル設計](./database-design.mdx)を参照してください。

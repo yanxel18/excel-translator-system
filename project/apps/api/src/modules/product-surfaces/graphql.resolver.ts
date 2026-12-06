@@ -10,12 +10,14 @@ import {
 } from "./graphql.types";
 import { NotificationsService } from "../notifications/notifications.service";
 import { choice, requiredText, uuid } from "../../common/management-validation";
+import { AccessPolicyService } from "../access-control/access-policy.service";
 
 @Resolver()
 export class ProductSurfacesResolver {
   constructor(
     private readonly surfaces: ProductSurfacesService,
     private readonly notificationsService: NotificationsService,
+    private readonly policies: AccessPolicyService,
   ) {}
   private owner(context: any): string {
     return String(context.req.user.userId);
@@ -26,10 +28,10 @@ export class ProductSurfacesResolver {
     @Context() context: any,
     @Args("cursor", { type: () => String, nullable: true }) cursor?: string,
   ) {
-    return this.surfaces.history(
-      this.owner(context),
-      cursor == null ? undefined : uuid(cursor),
-    );
+    const owner = this.owner(context);
+    const validCursor = cursor == null ? undefined : uuid(cursor);
+    const operation = () => this.surfaces.history(owner, validCursor);
+    return this.policies.require(owner, "jobs").then(operation);
   }
 
   @Query(() => ProfileRecord)
@@ -42,10 +44,10 @@ export class ProductSurfacesResolver {
     @Context() context: any,
     @Args("cursor", { type: () => String, nullable: true }) cursor?: string,
   ) {
-    return this.notificationsService.list(
-      this.owner(context),
-      cursor == null ? undefined : uuid(cursor),
-    );
+    const owner = this.owner(context);
+    const validCursor = cursor == null ? undefined : uuid(cursor);
+    const operation = () => this.notificationsService.list(owner, validCursor);
+    return this.policies.require(owner, "notices").then(operation);
   }
 
   @Query(() => ChangelogPage)
@@ -64,15 +66,15 @@ export class ProductSurfacesResolver {
     @Args("version", { type: () => String, nullable: true })
     version = "translated",
   ) {
-    return this.surfaces.preview(
-      uuid(jobId),
-      this.owner(context),
-      choice(
+    const owner = this.owner(context);
+    const id = uuid(jobId);
+    const selectedVersion = choice(
         version ?? "translated",
         ["source", "translated"] as const,
         "preview version",
-      ),
-    );
+      );
+    const operation = () => this.surfaces.preview(id, owner, selectedVersion);
+    return this.policies.require(owner, "jobs").then(operation);
   }
 
   @Query(() => String)
@@ -80,7 +82,10 @@ export class ProductSurfacesResolver {
     @Context() context: any,
     @Args("jobId", { type: () => ID }) jobId: string,
   ) {
-    return this.surfaces.downloadUrl(uuid(jobId), this.owner(context));
+    const owner = this.owner(context);
+    const id = uuid(jobId);
+    const operation = () => this.surfaces.downloadUrl(id, owner);
+    return this.policies.require(owner, "jobs").then(operation);
   }
 
   @Mutation(() => MutationResult)
@@ -88,7 +93,10 @@ export class ProductSurfacesResolver {
     @Context() context: any,
     @Args("id", { type: () => ID }) id: string,
   ) {
-    return this.surfaces.deleteHistoryItem(uuid(id), this.owner(context));
+    const owner = this.owner(context);
+    const jobId = uuid(id);
+    const operation = () => this.surfaces.deleteHistoryItem(jobId, owner);
+    return this.policies.require(owner, "jobs").then(operation);
   }
 
   @Mutation(() => ProfileRecord)
@@ -97,10 +105,13 @@ export class ProductSurfacesResolver {
     @Args("fullName", { type: () => String, nullable: true }) fullName?: string,
     @Args("email", { type: () => String, nullable: true }) email?: string,
   ) {
-    return this.surfaces.updateProfile(this.owner(context), {
+    const owner = this.owner(context);
+    const input = {
       fullName,
       email,
-    });
+    };
+    const operation = () => this.surfaces.updateProfile(owner, input);
+    return this.policies.require(owner, "profile").then(operation);
   }
 
   @Mutation(() => MutationResult)
@@ -108,6 +119,9 @@ export class ProductSurfacesResolver {
     @Context() context: any,
     @Args("id", { type: () => ID }) id: string,
   ) {
-    return this.notificationsService.markRead(this.owner(context), uuid(id));
+    const owner = this.owner(context);
+    const notificationId = uuid(id);
+    const operation = () => this.notificationsService.markRead(owner, notificationId);
+    return this.policies.require(owner, "notices").then(operation);
   }
 }

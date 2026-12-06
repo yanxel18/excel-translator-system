@@ -1,3 +1,4 @@
+import { systemTitle } from "../../config/brand";
 import { useEffect, useRef, useState } from "react";
 import type { Job } from "../../api";
 import { useLocale } from "../shared/LocaleProvider";
@@ -79,13 +80,15 @@ export function useBrowserTitle(
     else if (view.startsWith("settings/")) {
       const settingsLabels: Record<string, string> = {
         "settings/users": "Users",
+        "settings/access": "Access levels",
         "settings/users/new": "Create user",
         "settings/bases": "Bases",
         "settings/files": "Files & processing",
         "settings/authentication": "Authentication",
+        "settings/email": "Email settings",
         "settings/maintenance": "Maintenance notices",
       };
-      page = `${t(settingsLabels[view] ?? "User details")} · ${t("System Settings")}`;
+      page = `${t(settingsLabels[view] ?? "User details")} \u00b7 ${t("System Settings")}`;
     }
     else {
       const labels: Record<string, string> = {
@@ -108,13 +111,13 @@ export function useBrowserTitle(
     const status = active || latest;
     const parts = [page];
     if (status && status.status !== "COMPLETED") parts.push(t(status.status.toLowerCase()));
-    parts.push("Excel Translator");
+    parts.push(systemTitle);
     const prefix = token && unreadCount > 0
       ? `(${unreadCount.toLocaleString(locale)}) `
       : "";
     const alert = token && attention && showAttention
-      ? `! ${t(attention.status)} · `
+      ? `! ${t(attention.status)} \u00b7 `
       : "";
-    document.title = alert + prefix + parts.join(" · ");
+    document.title = alert + prefix + parts.join(" \u00b7 ");
   }, [token, view, jobs, unreadCount, t, locale, attention, showAttention]);
 }

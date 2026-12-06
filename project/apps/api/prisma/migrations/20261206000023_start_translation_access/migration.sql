@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-start-translation-access', 'Enforce translation start permissions', 'Starting or retrying a workbook translation now requires the configured translation permission, while users retain access to their existing history.', '2026-12-05T23:59:45.000Z') ON CONFLICT ("id") DO NOTHING;

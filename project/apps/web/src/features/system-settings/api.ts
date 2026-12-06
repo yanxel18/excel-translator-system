@@ -2,6 +2,7 @@
 
 export type Base = { id: string; code: string; name: string };
 export type User = {
+  accessLevel: "ADMINISTRATOR" | "MODERATOR" | "GENERAL" | null;
   id: string;
   gid: string | null;
   username: string;
@@ -23,6 +24,7 @@ export type VersionedUser = {
   email: string | null;
   baseAcronym: string | null;
   enabled: boolean;
+  accessLevel: "ADMINISTRATOR" | "MODERATOR" | "GENERAL";
 };
 export type ApplicationSettings = {
   maxUploadSizeMb: number;
@@ -32,6 +34,18 @@ export type MaintenanceSchedule = {
   enabled: boolean;
   startsAt: string | null;
   endsAt: string | null;
+};
+export type EmailTemplate = { subject: string; body: string };
+export type EmailSettings = {
+  enabled: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string;
+  fromAddress: string;
+  fromName: string;
+  hasPassword: boolean;
+  templates: { en: EmailTemplate; ja: EmailTemplate; zh: EmailTemplate };
 };
 export type MaintenanceNotice =
   | { active: false }
@@ -43,6 +57,12 @@ const write = (method: string, body?: object): RequestInit => ({
   ...(body ? { body: JSON.stringify(body) } : {}),
 });
 export const management = {
+  emailSettings: (token: string, signal?: AbortSignal) =>
+    request<EmailSettings>("/auth/email/settings", { signal }, token),
+  updateEmailSettings: (token: string, value: object) =>
+    request<EmailSettings>("/auth/email/settings", write("PATCH", value), token),
+  testEmailSettings: (token: string, recipient: string) =>
+    request<{ sent: boolean }>("/auth/email/settings/test", write("POST", { recipient }), token),
   maintenanceSchedule: (token: string, signal?: AbortSignal) =>
     request<MaintenanceSchedule>(
       "/admin/maintenance-schedule",
@@ -97,7 +117,7 @@ export const management = {
     id: string,
     value: Partial<Pick<
       VersionedUser,
-      "username" | "fullName" | "email" | "baseAcronym" | "enabled"
+      "username" | "fullName" | "email" | "baseAcronym" | "enabled" | "accessLevel"
     >>,
   ) =>
     request<VersionedUser>(

@@ -26,13 +26,13 @@ services:
       MAX_CONCURRENT_TRANSLATIONS: ${MAX_CONCURRENT_TRANSLATIONS:-5}
       BASE_PATH: ${BASE_PATH:-/excel-convert}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      VITE_SYSTEM_TITLE: ${VITE_SYSTEM_TITLE:-Excel Translator}
+      PASSWORD_RESET_ORIGIN: ${PASSWORD_RESET_ORIGIN:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-excel_translator}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-excel_translator}?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      SMTP_ENCRYPTION_KEY: ${SMTP_ENCRYPTION_KEY:-}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
-      AUTH_USERNAME: ${AUTH_USERNAME:-user}
-      AUTH_PASSWORD: ${AUTH_PASSWORD:?Set AUTH_PASSWORD in .env}
       LOCAL_AUTH_ENABLED: ${LOCAL_AUTH_ENABLED:-true}
-      AUTH_BOOTSTRAP_ENABLED: ${AUTH_BOOTSTRAP_ENABLED:-true}
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-false}
       KEYCLOAK_URL: ${KEYCLOAK_URL:-}
@@ -68,6 +68,7 @@ services:
     build:
       context: ./project/apps/web
       args:
+        VITE_SYSTEM_TITLE: ${VITE_SYSTEM_TITLE:-Excel Translator}
         VITE_API_URL: /api
         VITE_PREVIEW_URL: /preview/
         VITE_BASE_PATH: ${VITE_BASE_PATH:-/excel-convert/}

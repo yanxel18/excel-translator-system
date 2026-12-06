@@ -15,6 +15,7 @@ async function bootstrap() {
   app.enableCors({
     origin: process.env.WEB_ORIGIN?.split(",") || ["http://localhost:5173"],
     credentials: true,
+    exposedHeaders: ["Content-Disposition"],
   });
   installRequestBodyParsers(app);
   const basePath = normalizeBasePath(process.env.BASE_PATH);
@@ -26,6 +27,9 @@ async function bootstrap() {
       res.status(200).json({ status: "ok", service: "translator-api" }),
     );
   await mountProductSurfacesGraphql(app);
-  await app.listen(Number(process.env.PORT) || 3000, "0.0.0.0");
+  // Native development stays local; containers can bind externally for their network.
+  const bindHost = process.env.API_BIND_HOST ||
+    (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+  await app.listen(Number(process.env.PORT) || 3000, bindHost);
 }
 bootstrap();

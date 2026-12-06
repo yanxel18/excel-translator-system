@@ -9,8 +9,9 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { link, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import { join, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Client } from "pg";
 import {
   JobStatus as DatabaseJobStatus,
@@ -22,10 +23,11 @@ import { PrismaService } from "../persistence/prisma.service";
 import { TextExtractionService } from "../text-extraction/text-extraction.service";
 import { TranslationService } from "../translation/translation.service";
 import { measureTranslationUsage } from "../translation/translation-usage";
-import { normalizeUploadFilename } from "../../utils/filename";
+import { normalizeUploadFilename, workbookDownloadName } from "../../utils/filename";
 import { isSupportedLanguagePair } from "./language-pairs";
 import { ApplicationSettingsService } from "../application-settings/application-settings.service";
 import { openWorkbookFileStream } from "../../common/workbook-file-stream";
+import { VocabularyService } from "../vocabulary/vocabulary.service";
 
 const ADVISORY_LOCK_NAMESPACE = 1_163_430_226;
 const SINGLETON_LOCK_ID = 1;
@@ -35,6 +37,14 @@ export interface DiskWorkbook {
   path: string;
   fileSize: number;
   availableSheets: string[];
+}
+
+export interface UploadIdentitySnapshot {
+  snapshotCapturedAt: Date;
+  snapshotUsername: string;
+  snapshotGid: string | null;
+  snapshotBaseId: string | null;
+  snapshotBaseCode: string | null;
 }
 
 export enum JobStatus {
@@ -50,6 +60,16 @@ export interface Job {
   status: JobStatus;
   fileName: string;
   fileSize: number;
+  uploadMetadata: {
+    capturedAt: Date | null;
+    username: string | null;
+    gid: string | null;
+    baseId: string | null;
+    baseCode: string | null;
+    sourceSha256: string | null;
+    originalArtifactName: string | null;
+    translatedArtifactName: string | null;
+  };
   progress: number;
   createdAt: Date;
   updatedAt: Date;
@@ -88,6 +108,7 @@ export class DatabaseJobManagementService
     private readonly extraction: TextExtractionService,
     private readonly translation: TranslationService,
     private readonly settings: ApplicationSettingsService,
+    private readonly vocabulary: VocabularyService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -227,6 +248,16 @@ export class DatabaseJobManagementService
       status: job.status as JobStatus,
       fileName: job.fileName,
       fileSize: job.fileSize,
+      uploadMetadata: {
+        capturedAt: job.snapshotCapturedAt ?? null,
+        username: job.snapshotUsername ?? null,
+        gid: job.snapshotGid ?? null,
+        baseId: job.snapshotBaseId ?? null,
+        baseCode: job.snapshotBaseCode ?? null,
+        sourceSha256: job.sourceSha256 ?? null,
+        originalArtifactName: job.originalArtifactName ?? null,
+        translatedArtifactName: job.translatedArtifactName ?? null,
+      },
       progress: job.progress,
       createdAt: job.createdAt,
       updatedAt: job.updatedAt,
@@ -256,15 +287,48 @@ export class DatabaseJobManagementService
     return join(this.dataDir, `${id}.translated.xlsx`);
   }
 
+  async sourceDigest(path: string): Promise<string> {
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(path)) hash.update(chunk);
+    return hash.digest("hex");
+  }
+
+  async captureUploadIdentity(ownerId: string, database: Prisma.TransactionClient = this.prisma): Promise<UploadIdentitySnapshot> {
+    const [row] = await database.$queryRaw<{
+      capturedAt: Date; username: string; gid: string | null;
+      baseId: string | null; baseCode: string | null;
+    }[]>`
+      SELECT clock_timestamp()::timestamptz(3) AS "capturedAt",
+        u."username", u."gid", u."baseId", b."code" AS "baseCode"
+      FROM "User" u LEFT JOIN "Base" b ON b."id" = u."baseId"
+      WHERE u."id" = ${ownerId}
+    `;
+    if (!row) throw new NotFoundException("Upload owner not found.");
+    return { snapshotCapturedAt: row.capturedAt, snapshotUsername: row.username,
+      snapshotGid: row.gid, snapshotBaseId: row.baseId, snapshotBaseCode: row.baseCode };
+  }
+
   async createSessionJob(
     tx: Prisma.TransactionClient,
-    input: { id: string; ownerId: string; fileName: string; fileSize: number; availableSheets: string[] },
+    input: { id: string; ownerId: string; fileName: string; fileSize: number; availableSheets: string[];
+      snapshotCapturedAt?: Date | null; snapshotUsername?: string | null; snapshotGid?: string | null;
+      snapshotBaseId?: string | null; snapshotBaseCode?: string | null; sourceSha256?: string | null },
   ): Promise<Job> {
+    const fileName = normalizeUploadFilename(input.fileName);
+    const namingTime = input.snapshotCapturedAt ?? new Date();
     const job = await tx.translationJob.create({
       data: {
         id: input.id,
         ownerId: input.ownerId,
-        fileName: normalizeUploadFilename(input.fileName),
+        snapshotCapturedAt: input.snapshotCapturedAt ?? null,
+        snapshotUsername: input.snapshotUsername ?? null,
+        snapshotGid: input.snapshotGid ?? null,
+        snapshotBaseId: input.snapshotBaseId ?? null,
+        snapshotBaseCode: input.snapshotBaseCode ?? null,
+        sourceSha256: input.sourceSha256 ?? null,
+        originalArtifactName: workbookDownloadName(fileName, namingTime, input.id, "original"),
+        translatedArtifactName: workbookDownloadName(fileName, namingTime, input.id, "translated"),
+        fileName,
         fileSize: input.fileSize,
         mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         sourceLanguage: Language.JAPANESE,
@@ -290,6 +354,7 @@ export class DatabaseJobManagementService
     fileName: string,
     ownerId: string,
     file?: Buffer | DiskWorkbook,
+    snapshot?: UploadIdentitySnapshot,
   ): Promise<Job> {
     if (!file)
       throw new BadRequestException("An uploaded workbook is required.");
@@ -334,6 +399,8 @@ export class DatabaseJobManagementService
         fileName,
         fileSize: Buffer.isBuffer(file) ? file.length : file.fileSize,
         availableSheets,
+        sourceSha256: await this.sourceDigest(sourcePath),
+        ...snapshot,
       });
     } catch (error) {
       try {
@@ -449,15 +516,7 @@ export class DatabaseJobManagementService
     if (vocabularyGroupId !== null && typeof vocabularyGroupId !== "string")
       throw new BadRequestException("Choose a compatible vocabulary group.");
     if (typeof vocabularyGroupId === "string") {
-      const group = await this.prisma.vocabularyGroup.findFirst({
-        where: {
-          id: vocabularyGroupId,
-          ownerId,
-          sourceLanguage,
-          targetLanguage,
-        },
-        select: { id: true },
-      });
+      const group = await this.vocabulary.findForTranslation(ownerId, vocabularyGroupId, sourceLanguage as Language, targetLanguage as Language);
       if (!group) {
         if (input.vocabularyGroupId === undefined) vocabularyGroupId = null;
         else
@@ -612,20 +671,14 @@ export class DatabaseJobManagementService
         where: { id },
       });
       const original = await readFile(job.sourcePath);
+      if (job.sourceSha256 && createHash("sha256").update(original).digest("hex") !== job.sourceSha256)
+        throw new Error("The source workbook failed its integrity check. Contact your administrator to recover the original file.");
       const selectedSheets =
         Array.isArray(job.selectedSheets) && job.selectedSheets.length
           ? (job.selectedSheets as string[])
           : await this.extraction.getSheetNames(original);
       const vocabulary = job.vocabularyGroupId
-        ? await this.prisma.vocabularyGroup.findFirst({
-            where: {
-              id: job.vocabularyGroupId,
-              ownerId: job.ownerId,
-              sourceLanguage: job.sourceLanguage,
-              targetLanguage: job.targetLanguage,
-            },
-            include: { entries: { select: { source: true, target: true } } },
-          })
+        ? await this.vocabulary.findForTranslation(job.ownerId, job.vocabularyGroupId, job.sourceLanguage, job.targetLanguage)
         : null;
       if (job.vocabularyGroupId && !vocabulary)
         throw new Error(
@@ -758,15 +811,7 @@ export class DatabaseJobManagementService
   }
   private async assertCompatibleVocabulary(job: any): Promise<void> {
     if (!job.vocabularyGroupId) return;
-    const group = await this.prisma.vocabularyGroup.findFirst({
-      where: {
-        id: job.vocabularyGroupId,
-        ownerId: job.ownerId,
-        sourceLanguage: job.sourceLanguage,
-        targetLanguage: job.targetLanguage,
-      },
-      select: { id: true },
-    });
+    const group = await this.vocabulary.findForTranslation(job.ownerId, job.vocabularyGroupId, job.sourceLanguage, job.targetLanguage);
     if (!group)
       throw new BadRequestException(
         "Choose a vocabulary group for the selected language pair before starting.",
@@ -818,18 +863,20 @@ export class DatabaseJobManagementService
   async getDownload(
     id: string,
     ownerId: string,
+    version: "original" | "translated" = "translated",
   ) {
     const job = await this.owned(id, ownerId);
-    if (job.status !== DatabaseJobStatus.COMPLETED || !job.outputPath)
+    if (version === "translated" && (job.status !== DatabaseJobStatus.COMPLETED || !job.outputPath))
       throw new BadRequestException("The translated workbook is not ready.");
     try {
       return {
-        fileName: job.fileName.replace(/\.xlsx$/i, "") + "-translated.xlsx",
-        ...(await openWorkbookFileStream(job.outputPath)),
+        fileName: (version === "original" ? job.originalArtifactName : job.translatedArtifactName) ??
+          workbookDownloadName(job.fileName, job.snapshotCapturedAt ?? job.createdAt, job.id, version),
+        ...(await openWorkbookFileStream(version === "original" ? job.sourcePath : job.outputPath!)),
       };
     } catch (error) {
-      console.error("Translated workbook file could not be opened.", error);
-      throw new ServiceUnavailableException("The translated workbook is unavailable.");
+      console.error("Workbook download could not be opened.", error);
+      throw new ServiceUnavailableException("The requested workbook is unavailable.");
     }
   }
 }

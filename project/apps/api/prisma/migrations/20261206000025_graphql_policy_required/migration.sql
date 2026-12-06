@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-graphql-policy-required', 'Strengthen GraphQL access checks', 'GraphQL operations now require the access-policy service so protected actions cannot bypass permissions if that service is unavailable.', '2026-12-05T23:59:55.000Z') ON CONFLICT ("id") DO NOTHING;

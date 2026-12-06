@@ -11,16 +11,18 @@ import { Request } from "express";
 import { JwtAuthGuard } from "../authentication/jwt-auth.guard";
 import { strictObject, uuid } from "../../common/management-validation";
 import { NotificationsService } from "./notifications.service";
+import { AccessPolicyService } from "../access-control/access-policy.service";
 
 @Controller("notifications")
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
-  constructor(private readonly service: NotificationsService) {}
+  constructor(private readonly service: NotificationsService, private readonly policies: AccessPolicyService) {}
   private owner(req: Request): string {
     return String((req as any).user?.userId);
   }
 
-  @Get() list(@Req() req: Request, @Query() query: unknown) {
+  @Get() async list(@Req() req: Request, @Query() query: unknown) {
+    await this.policies.require(this.owner(req), "notices");
     const { cursor } = strictObject(query, ["cursor"]);
     return this.service.list(
       this.owner(req),
@@ -28,11 +30,13 @@ export class NotificationsController {
     );
   }
 
-  @Get("unread-count") countUnread(@Req() req: Request) {
+  @Get("unread-count") async countUnread(@Req() req: Request) {
+    await this.policies.require(this.owner(req), "notices");
     return this.service.countUnread(this.owner(req));
   }
 
-  @Patch(":id/read") markRead(@Req() req: Request, @Param("id") id: string) {
+  @Patch(":id/read") async markRead(@Req() req: Request, @Param("id") id: string) {
+    await this.policies.require(this.owner(req), "notices");
     return this.service.markRead(this.owner(req), uuid(id));
   }
 }

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../persistence/prisma.service";
 import {
@@ -9,17 +10,19 @@ import {
   nullableText,
   strictObject,
 } from "../../common/management-validation";
-import { readFile, unlink } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import * as XLSX from "xlsx";
 import { normalizeBasePath, pathAtBase } from "../../config/base-path";
 import { HistoryQuery } from "./history-query";
 import { openWorkbookFileStream } from "../../common/workbook-file-stream";
+import { ArtifactCleanupService } from "./artifact-cleanup.service";
+import { effectiveAccessLevel } from "../access-control/access-level";
 
 const CHANGELOG_PAGE_SIZE = 10;
 
 @Injectable()
 export class ProductSurfacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly cleanup: ArtifactCleanupService) {}
 
   async history(
     ownerId: string,
@@ -212,13 +215,18 @@ export class ProductSurfacesService {
     if (!job) throw new NotFoundException("Job not found.");
     if (job.status === "PROCESSING")
       throw new BadRequestException("A processing job cannot be deleted.");
-    await this.prisma.translationJob.delete({ where: { id } });
-    await Promise.all([
-      unlink(job.sourcePath).catch(() => undefined),
-      job.outputPath
-        ? unlink(job.outputPath).catch(() => undefined)
-        : Promise.resolve(),
-    ]);
+    await this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.translationJob.deleteMany({
+        where: { id, ownerId, status: { not: "PROCESSING" } },
+      });
+      if (deleted.count !== 1)
+        throw new BadRequestException("Job status changed. Refresh and try again.");
+      const receipt = await tx.artifactCleanup.findUnique({ where: { jobId: id }, select: { jobId: true } });
+      if (!receipt)
+        throw new ServiceUnavailableException("Workbook cleanup is unavailable. The history entry was not deleted.");
+    });
+    if (!(await this.cleanup.cleanup(id)))
+      throw new ServiceUnavailableException("The history entry was deleted, but workbook cleanup is pending. Contact your administrator if it does not clear.");
     return { ok: true };
   }
 
@@ -227,6 +235,7 @@ export class ProductSurfacesService {
       where: { id: ownerId },
       select: {
         id: true,
+        accessLevel: true,
         gid: true,
         username: true,
         email: true,
@@ -259,6 +268,7 @@ export class ProductSurfacesService {
         data,
         select: {
           id: true,
+          accessLevel: true,
           gid: true,
           username: true,
           email: true,
@@ -285,6 +295,7 @@ export class ProductSurfacesService {
       identityProviders.push("LOCAL");
     return {
       ...profile,
+      accessLevel: effectiveAccessLevel(profile.accessLevel, profile.username),
       isAdmin,
       identityProviders,
       hasLocalPassword: Boolean(passwordHash),

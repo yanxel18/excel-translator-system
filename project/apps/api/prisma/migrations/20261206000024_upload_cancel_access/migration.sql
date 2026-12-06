@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-upload-cancel-access', 'Allow upload cleanup after access changes', 'An unfinished upload can still be cancelled by its owner if permission to start translations is removed.', '2026-12-05T23:59:50.000Z') ON CONFLICT ("id") DO NOTHING;

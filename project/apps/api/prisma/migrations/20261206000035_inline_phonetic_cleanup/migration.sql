@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-inline-phonetic-cleanup', 'Improve translated inline text compatibility', 'Translated inline cell text no longer retains phonetic annotations that refer to the original text''s character positions.', '2026-12-05T23:59:59.975Z') ON CONFLICT ("id") DO NOTHING;

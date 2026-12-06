@@ -13,6 +13,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       defaultColorScheme="light"
       theme={{
         primaryColor: "blue",
+        black: "#253545",
         defaultRadius: "md",
         fontFamily: "Poppins, system-ui, sans-serif",
         fontSizes: {

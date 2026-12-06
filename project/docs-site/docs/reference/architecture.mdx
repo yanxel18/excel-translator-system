@@ -1,0 +1,47 @@
+---
+title: Architecture and processing flow
+description: Main application modules and workbook translation flow.
+---
+
+# Architecture and processing flow
+
+The application uses a React/Vite web client, a NestJS API, PostgreSQL through Prisma, local workbook storage under `DATA_DIR`, and Ollama for translation. An optional ibisOffice service provides browser workbook preview. The API handles authentication, authorization, uploads, job orchestration, text extraction, translation, history, notifications, vocabulary, and system settings.
+
+```mermaid
+flowchart LR
+  Browser[React and Vite web app] -->|JWT-protected HTTP| API[NestJS API]
+  API --> DB[(PostgreSQL via Prisma)]
+  API --> Files[(Private DATA_DIR files)]
+  API --> Extract[Workbook validation and text extraction]
+  Extract --> Translate[Ollama translation service]
+  Translate --> Output[Translated workbook writer]
+  Browser -. optional preview .-> Preview[ibisOffice preview service]
+  API --> Notify[Notifications and job status]
+```
+
+## Translation lifecycle
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Web client
+  participant A as API
+  participant D as PostgreSQL
+  participant F as File storage
+  participant O as Ollama
+  U->>W: Select workbook, sheets, and languages
+  W->>A: Upload workbook with authenticated request
+  A->>A: Validate workbook and processing limits
+  A->>F: Store source using generated job identifier
+  A->>D: Create owner-scoped job
+  A-->>W: Return job ID
+  A->>F: Extract selected workbook text
+  A->>O: Translate text batches
+  O-->>A: Return translations
+  A->>F: Write translated workbook
+  A->>D: Save status and usage estimates
+  W->>A: Poll owner-scoped job status
+  A-->>W: Return progress and completion
+```
+
+For the ERD, constraints, and table designs see [database architecture](./database-design.mdx). The [bill of materials](./bill-of-materials.mdx) lists software and infrastructure components. For configuration and service startup see the root README and `project/docs/DEPLOYMENT.md`. The system audit and complete module documentation remain in progress.

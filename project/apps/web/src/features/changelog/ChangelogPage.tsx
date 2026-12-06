@@ -8,11 +8,133 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { CalendarDays, Tag } from "lucide-react";
+import { CalendarDays, ScrollText, Tag } from "lucide-react";
 import ApiService, { type ChangelogEntry } from "../../api";
 import { useLocale } from "../shared/LocaleProvider";
 
 const initialHistory: ChangelogEntry[] = [
+  { id: "changelog-20261206-database-bom-documentation", title: "Add database and infrastructure references", details: "English and Japanese documentation now includes the database architecture, relationship diagram and table designs, plus a software and infrastructure bill of materials. The dependency list reflects locked direct packages and highlights deployment and licensing considerations.", publishedAt: "2026-12-06T11:25:00.000Z" },
+  { id: "changelog-20261206-fix-documentation-screenshots", title: "Restore images in bilingual documentation", details: "English and Japanese guides now show application screenshots beneath their numbered annotations, with aligned markers on desktop and mobile screens. Screenshot links still open the full-size image.", publishedAt: "2026-12-06T11:20:00.000Z" },
+  { id: "changelog-20261206-bilingual-docusaurus-guides", title: "Expand bilingual guides with annotated screenshots", details: "English and Japanese Docusaurus guides now include annotated screenshots for the verified workspace, translation settings, history actions, vocabulary, access levels, email settings, profile, and notifications. Added profile, notifications, and local development route guides, with Mermaid diagrams for setup, authorization, vocabulary sharing, password recovery, and service routing. Screenshots use synthetic documentation data; unpictured dialogs and remaining audit gaps are stated explicitly.", publishedAt: "2026-12-06T11:15:00.000Z" },
+  { id: "changelog-20261206-email-template-locale-edits", title: "Keep email template edits when changing language", details: "Changing the application language while editing password-reset templates no longer reloads saved settings over unsaved changes. SMTP save and test delivery, template validation, and English and Japanese template edits are covered by a browser regression check.", publishedAt: "2026-12-06T11:10:00.000Z" },
+  { id: "changelog-20261206-permission-browser-regression-checks", title: "Strengthen permission and browser regression checks", details: "Regression checks now exercise allowed and denied job, history, profile, notification, and progress requests, along with administrator settings and upload permissions. Browser fixtures were refreshed for the current navigation and sign-in behavior. Live-account and deployment acceptance checks remain separate.", publishedAt: "2026-12-06T11:05:00.000Z" },
+  { id: "changelog-20261206-short-translated-download-names", title: "Use shorter translated workbook filenames", details: "Translated downloads from Workspace and Translation history now use the original workbook name followed by -translated in English or Chinese, or -翻訳済み in Japanese, based on the application language. Download names no longer include timestamps or job IDs. Original downloads and stored artifact metadata are unchanged.", publishedAt: "2026-12-06T11:00:00.000Z" },
+  { id: "changelog-20261206-shape-wrap-text", title: "Wrap text in every translated shape", details: "All three Excel Text Box options are now enabled on shape text in translated worksheets: Resize shape to fit text, Allow text to overflow shape, and Wrap text in shape. Shapes that did not wrap before are resized for wrapped text. Creating a vocabulary group without permission now returns a clear access-denied response.", publishedAt: "2026-12-06T10:00:00.000Z" },
+  { id: "changelog-20261206-excel-repair-formula-shape-fit", title: "Open translated workbooks without repair", details: "Translated workbooks no longer trigger the Excel repair prompt caused by empty rich-text runs. Cells that directly reference translated text now show the translated value on first open, and translated shapes are enlarged so wrapped text is visible without toggling Resize shape to fit text.", publishedAt: "2026-12-06T09:00:00.000Z" },
+  { id: "changelog-20261206-profile-missing-username", title: "Keep profile updates safe with incomplete account details", details: "Profile responses now assign the general access level when a username is missing, avoiding a failed response without granting elevated access.", publishedAt: "2026-12-06T00:57:00.000Z" },
+  { id: "changelog-20261205-source-integrity-check", title: "Check workbook integrity before translation", details: "Jobs with a recorded source hash now stop with an error if the stored workbook has changed, protecting the translation from unexpected file changes.", publishedAt: "2026-12-05T23:59:59.990Z" },
+  { id: "changelog-20261205-inline-phonetic-cleanup", title: "Improve translated inline text compatibility", details: "Translated inline cell text no longer retains phonetic annotations that refer to the original text's character positions.", publishedAt: "2026-12-05T23:59:59.975Z" },
+  { id: "changelog-20261205-stored-artifact-names", title: "Preserve workbook artifact names", details: "New jobs now retain stable names for their original and translated workbook artifacts, even when account details change.", publishedAt: "2026-12-05T23:59:59.950Z" },
+  { id: "changelog-20261205-upload-metadata-api", title: "Make upload details available", details: "The owner-scoped job API now provides recorded upload identity and source hash details, with unknown values clearly marked for older workbooks.", publishedAt: "2026-12-05T23:59:59.900Z" },
+  { id: "changelog-20261205-collision-safe-downloads", title: "Distinguish workbook downloads", details: "Workbook downloads now include a timestamp, job ID, and original or translated label to help avoid filename collisions. Translation history also offers an original workbook download.", publishedAt: "2026-12-05T23:59:59.800Z" },
+  { id: "changelog-20261205-upload-metadata-protection", title: "Protect recorded upload details", details: "The database now protects captured upload identity details and source hashes from later changes.", publishedAt: "2026-12-05T23:59:59.700Z" },
+  { id: "changelog-20261205-legacy-upload-snapshot", title: "Preserve ownership for all uploads", details: "Direct workbook uploads now record the uploader and Base details before receiving the file, matching resumable uploads.", publishedAt: "2026-12-05T23:59:59.500Z" },
+  { id: "changelog-20261205-workbook-source-hash", title: "Record workbook integrity hashes", details: "New uploaded workbooks receive a SHA-256 digest of their stored source bytes, supporting future integrity checks without changing existing files.", publishedAt: "2026-12-05T23:59:59.000Z" },
+  { id: "changelog-20261205-upload-identity-snapshot", title: "Record upload-time ownership details", details: "New resumable uploads retain the uploader and Base details recorded when the upload starts, even if those details later change. Existing uploads are left unchanged.", publishedAt: "2026-12-05T23:59:58.000Z" },
+  { id: "changelog-20261205-upload-lifecycle-contract", title: "Document workbook storage safeguards", details: "Added a proposed plan for upload ownership, artifact names, retention, and recoverable file deletion, including how existing workbooks will be protected during migration.", publishedAt: "2026-12-05T23:59:57.000Z" },
+  { id: "changelog-20261205-missing-policy-protection", title: "Protect missing access policies", details: "Protected features now stop when a configured access policy is missing instead of silently restoring default permissions.", publishedAt: "2026-12-05T23:59:56.000Z" },
+  { id: "changelog-20261205-graphql-policy-required", title: "Strengthen GraphQL access checks", details: "GraphQL operations now require the access-policy service so protected actions cannot bypass permissions if that service is unavailable.", publishedAt: "2026-12-05T23:59:55.000Z" },
+  { id: "changelog-20261205-upload-cancel-access", title: "Allow upload cleanup after access changes", details: "An unfinished upload can still be cancelled by its owner if permission to start translations is removed.", publishedAt: "2026-12-05T23:59:50.000Z" },
+  { id: "changelog-20261205-start-translation-access", title: "Enforce translation start permissions", details: "Starting or retrying a workbook translation now requires the configured translation permission, while users retain access to their existing history.", publishedAt: "2026-12-05T23:59:45.000Z" },
+  { id: "changelog-20261205-shared-vocabulary-translation", title: "Use shared vocabulary in translations", details: "Translations can now use vocabulary groups visible under the current sharing policy, with access checked when a job starts and runs.", publishedAt: "2026-12-05T23:59:30.000Z" },
+  { id: "changelog-20261205-vocabulary-unassigned-base", title: "Protect vocabulary without a Base", details: "When cross-Base sharing is off, users without a Base can access their own vocabulary without exposing other unassigned users' groups.", publishedAt: "2026-12-05T23:59:00.000Z" },
+  { id: "changelog-20261205-extraction-access", title: "Enforce workbook extraction access", details: "Workbook text extraction now follows the configured permission for starting translations, including direct API requests.", publishedAt: "2026-12-05T23:58:00.000Z" },
+  { id: "changelog-20261205-shape-properties-order", title: "Improve shape formatting compatibility", details: "Translated workbooks preserve the required ordering of shape text settings when shapes use advanced 3D formatting.", publishedAt: "2026-12-05T23:57:00.000Z" },
+  { id: "changelog-20261205-frontend-regression-baseline", title: "Refresh frontend regression coverage", details: "The browser regression suite now reflects current sign-in, access levels, profile navigation, and user management, helping catch problems in everyday workflows.", publishedAt: "2026-12-05T23:56:00.000Z" },
+  { id: "changelog-20261205-workbook-calculation-order", title: "Improve workbook calculation compatibility", details: "Translated workbooks now place new calculation settings in the correct order, improving compatibility for workbooks with pivot tables and other advanced features.", publishedAt: "2026-12-05T23:55:00.000Z" },
+  { id: "changelog-20261205-recovery-privacy-docs", title: "Protect password recovery and expand documentation", details: "Password recovery gives the same response when email delivery fails, protecting account privacy. English and Japanese guides now cover workbook translation, vocabulary, system settings, history, and file handling in more detail.", publishedAt: "2026-12-05T23:50:00.000Z" },
+  { id: "changelog-20261205-general-access-vocabulary-icon", title: "Restore general user access and simplify settings icons", details: "General users keep their intended translate, Translation History, and own-file actions when the access-policy table is not available yet. The Vocabulary heading icon now matches the plain, borderless icons used by other System Settings panels.", publishedAt: "2026-12-05T23:45:00.000Z" },
+  { id: "changelog-20261205-history-table-readable-sizing", title: "Increase Translation History readability", details: "Translation History rows now use larger text and workbook and action icons, with increased row spacing and larger pagination controls.", publishedAt: "2026-12-05T21:00:00.000Z" },
+  { id: "changelog-20261205-email-heading-icon-accent", title: "Color the Email settings heading icon", details: "The Email settings title icon now uses the same blue accent as the other System Settings panel icons.", publishedAt: "2026-12-05T20:30:00.000Z" },
+  { id: "changelog-20261205-settings-heading-icon-color", title: "Match System Settings icon colors", details: "System Settings menu icons now follow each item’s muted or active text color. Vocabulary, Access levels, and Email settings heading icons use the shared accent color.", publishedAt: "2026-12-05T20:00:00.000Z" },
+  { id: "changelog-20261205-settings-heading-alignment", title: "Align System Settings panel headings", details: "Vocabulary, Access levels, and Email settings now place their icons and titles in the same compact row used by the Users panel.", publishedAt: "2026-12-05T19:30:00.000Z" },
+  { id: "changelog-20261205-settings-icon-borders", title: "Remove borders from System Settings icons", details: "System Settings heading and record icons no longer have borders around their icon tiles. Navigation and panel boundaries remain unchanged.", publishedAt: "2026-12-05T19:00:00.000Z" },
+  { id: "changelog-20261205-email-tabs-docs-prefix", title: "Separate email settings and repair documentation routes", details: "Email delivery and password reset messages now have separate tabs with translated Japanese and Chinese labels. System Settings heading icons use the simple colored icon treatment. Documentation now builds under /excel-convert-docs/, while the previous path remains available through a local development proxy rewrite.", publishedAt: "2026-12-05T18:30:00.000Z" },
+  { id: "changelog-20261205-debug-workbook-docs-and-settings", title: "Correct settings layouts and localized documentation links", details: "Vocabulary now uses the shared System Settings card, the duplicate username beside Edit user is removed, and the Documentation menu opens the selected English or Japanese guide directly. Translated shared-string copies no longer carry source-text phonetic offsets. Excel drawing repair and first-open shape sizing remain under investigation.", publishedAt: "2026-12-05T18:00:00.000Z" },
+  { id: "changelog-20261205-documentation-subpath", title: "Open system documentation from the app", details: "The application menu now links to the bilingual documentation below /excel-converter-docs/. The documentation navbar links back to the app, and the site uses the Excel Translator SVG mark as its favicon.", publishedAt: "2026-12-05T17:30:00.000Z" },
+  { id: "changelog-20261205-v10-workbook-access-plan", title: "Plan workbook and access improvements", details: "Version 10 now tracks investigation of translated workbook repair warnings and stale formula values, documentation-site navigation, and editable permissions for the administrator, moderator, and general-user access levels.", publishedAt: "2026-12-05T17:00:00.000Z" },
+  { id: "changelog-20261205-workbook-output-text-fit", title: "Refresh formulas and fit translated shape text", details: "Translated workbooks now request automatic full calculation when opened. Text bodies in selected worksheet drawings enable shape auto-fit and text overflow, while preserving existing text formatting and shape geometry.", publishedAt: "2026-12-05T16:00:00.000Z" },
+  { id: "changelog-20261206-workbook-preview-parser", title: "Update the workbook preview parser", details: "Workbook previews now use an updated SheetJS parser from the vendor's official release source. The API lockfile pins the package integrity, and regression coverage checks Unicode cell values across multiple sheets.", publishedAt: "2026-12-05T15:57:00.000Z" },
+  { id: "changelog-20261205-setup-workbook-guidance", title: "Update setup and workbook guidance", details: "Setup instructions now describe the one-time administrator setup instead of obsolete account environment variables. English and Japanese workbook guides now distinguish implemented upload metadata and configurable access from remaining verification and retention work.", publishedAt: "2026-12-05T15:34:29.481Z" },
+  { id: "changelog-20261205-access-recovery-guidance", title: "Clarify and protect access settings", details: "The access panel now explains which permissions can be granted to other roles. Older administrator accounts are also included when protecting the last enabled administrator from being disabled or demoted.", publishedAt: "2026-12-05T15:30:47.268Z" },
+  { id: "changelog-20261205-legacy-vocabulary-visibility", title: "Restore access to older vocabulary groups", details: "Moderators can now see and use permitted vocabulary groups created by older accounts without a saved access level. Administrator-owned groups remain restricted, and Base sharing settings still apply.", publishedAt: "2026-12-05T15:20:25.651Z" },
+  { id: "changelog-20261205-revoke-signed-out-sessions", title: "Protect signed-out sessions", details: "Signing out now invalidates the current application session on the server without signing out other sessions. If the server cannot confirm sign-out, the browser clears its local session and displays a warning.", publishedAt: "2026-12-05T15:07:48.000Z" },
+  { id: "changelog-20261205-secure-reset-links", title: "Protect password reset links in transit", details: "Password reset emails now require an HTTPS application address outside local loopback development. Unsafe configurations are reported in API logs and no reset link is created.", publishedAt: "2026-12-05T15:03:03.000Z" },
+  { id: "changelog-20261205-api-test-organization", title: "Group API tests by module", details: "API tests now live under module-based folders that mirror the server source tree. Test helpers have a dedicated support folder, and package scripts point to the reorganized tests.", publishedAt: "2026-12-05T15:00:00.000Z" },
+  { id: "changelog-20261205-fail-closed-access-policy", title: "Keep access restrictions when policy is unavailable", details: "Protected features now stop when the access policy table or saved policy is unavailable instead of restoring default permissions. Administrators can check migrations and restore saved policies from backup.", publishedAt: "2026-12-05T14:56:49.000Z" },
+  { id: "changelog-20261205-docs-return-accessibility", title: "Clarify the documentation return link", details: "The documentation link back to the application stays in the same tab and is no longer labeled as opening a new tab.", publishedAt: "2026-12-05T14:33:00.000Z" },
+  { id: "changelog-20261205-container-test-artifacts", title: "Keep test artifacts out of API images", details: "API container builds now exclude test files and temporary test data. API tests continue to run from the source checkout.", publishedAt: "2026-12-05T14:32:00.000Z" },
+  { id: "changelog-20261205-security-review", title: "Document security review follow-up", details: "The security review records unresolved authentication and access-policy risks, completed safeguards, and outstanding validation.", publishedAt: "2026-12-05T14:31:00.000Z" },
+  { id: "changelog-20261205-e2e-test-organization", title: "Organize browser tests by feature", details: "Browser end-to-end tests now live in a feature-based tests/e2e tree, and Playwright and npm test commands use the new locations.", publishedAt: "2026-12-05T14:30:00.000Z" },
+  { id: "changelog-20261205-access-history-verification", title: "Verify general-user history access", details: "The general-user browser check now waits for a correctly shaped history response and its empty state, rather than only the initial page shell.", publishedAt: "2026-12-05T14:29:00.000Z" },
+  { id: "changelog-20261205-database-upgrade-verification", title: "Improve database upgrade verification", details: "The populated Base upgrade rehearsal now uses a preserved legacy schema and checks the current application after all migrations.", publishedAt: "2026-12-05T14:28:00.000Z" },
+  { id: "changelog-20261205-private-docs-preview", title: "Clarify private documentation previews", details: "The documentation setup guide now points to the local bilingual preview and keeps remote previews private to the authenticated tailnet.", publishedAt: "2026-12-05T14:27:00.000Z" },
+  { id: "changelog-20261205-initial-setup-secret-safety", title: "Protect the first-time setup secret", details: "The initial setup secret is atomically replaced instead of overwriting an existing file or link, and restarting the API still rotates the secret.", publishedAt: "2026-12-05T14:26:00.000Z" },
+  { id: "changelog-20261205-upload-recovery-verification", title: "Improve browser recovery and layout checks", details: "Automated browser checks now verify resumed uploads against saved jobs and wait for the navigation resize animation before measuring the profile chart.", publishedAt: "2026-12-05T14:25:00.000Z" },
+  { id: "changelog-20261205-container-environment-safety", title: "Keep local environment files out of container images", details: "Local API and web environment files are now excluded from container builds so development secrets are not copied into container images.", publishedAt: "2026-12-05T14:24:00.000Z" },
+  { id: "changelog-20261205-chronological-history", title: "Keep changelog updates in date order", details: "The built-in Changelog now lists updates from newest to oldest when database history is empty, including across pages.", publishedAt: "2026-12-05T14:23:00.000Z" },
+  { id: "changelog-20261205-configurable-access-policy", title: "Configure access by role", details: "Administrators can change role capabilities and cross-Base vocabulary sharing in the Access levels settings. Ownership and Base boundaries continue to apply.", publishedAt: "2026-12-05T14:22:00.000Z" },
+  { id: "changelog-20261205-user-base-list-pagination", title: "Load all Bases when editing users", details: "The administrator user editor now loads every Base across paginated results, so users can be reassigned even when their destination Base is beyond the first 50 entries. The edit form clarifies that assignment changes apply when saved.", publishedAt: "2026-12-05T14:15:00.000Z" },
+  { id: "changelog-20261205-workbook-preview-maximize", title: "Maximize workbook previews", details: "The workbook preview dialog in Translation History and Workspace now has maximize and restore controls. Maximized previews use the available viewport height for the ibisOffice editor.", publishedAt: "2026-12-05T14:00:00.000Z" },
+  { id: "changelog-20261205-security-review-findings", title: "Record the defensive security review", details: "The security review documents two medium-risk authentication findings: public reset-link configurations that permit HTTP, and API sessions that remain valid after sign-out. It records recommended remediation and unverified areas; no security fixes are claimed.", publishedAt: "2026-12-05T13:57:03.000Z" },
+  { id: "changelog-20261205-email-template-language-docs", title: "Clarify multilingual email template editing", details: "The English and Japanese System Settings guides now explain that switching the application language preserves unsaved password-reset template edits, while each settings tab still requires its own save.", publishedAt: "2026-12-05T13:57:00.000Z" },
+  { id: "changelog-20261205-access-levels-panel", title: "Show access details in System Settings", details: "Administrators can open an Access levels panel in System Settings to review the current administrator, moderator, and general-user capabilities and scope, including which rules are still fixed rather than configurable.", publishedAt: "2026-12-05T13:30:00.000Z" },
+  { id: "changelog-20261205-bilingual-documentation-foundation", title: "Start bilingual system documentation", details: "A new English and Japanese Docusaurus site now introduces the application, first installation, Translation History, System Settings, access rules, workbook file handling, and technical architecture with Mermaid diagrams.", publishedAt: "2026-12-05T13:00:00.000Z" },
+  { id: "changelog-20261205-docs-return-same-tab", title: "Return from documentation in the same tab", details: "The English and Japanese documentation return link now opens the application subpath in the current tab, preserving a predictable Back and Forward navigation flow.", publishedAt: "2026-12-05T12:31:00.000Z" },
+  { id: "changelog-20261205-access-control-reference", title: "Document current access levels", details: "A standalone access-control reference explains what administrators, moderators, and general users can currently view or change, where the API enforces those rules, and which configurable permissions are still planned.", publishedAt: "2026-12-05T12:30:00.000Z" },
+  { id: "changelog-20261205-native-startup-edit-safety", title: "Protect native startup and access edits", details: "Starting development twice no longer risks stopping the existing database. Access sharing cannot change while a save is pending, language switching retains unsaved permissions, and browser titles use a readable separator. Regression fixtures now support the same-origin development API.", publishedAt: "2026-12-05T12:26:00.000Z" },
+  { id: "changelog-20261205-native-dev-access-localization", title: "Localize access settings and run native development", details: "Access level labels, permission descriptions, controls, and status messages now follow English, Japanese, or Chinese. Native development starts PostgreSQL, API watch mode, Vite, and ibisOffice without Docker builds, with local API, preview, and documentation subpaths.", publishedAt: "2026-12-05T12:10:00.000Z" },
+  { id: "changelog-20261205-translation-history-density", title: "Make Translation history more compact", details: "The left menu now names the page Translation history, and its rows use less vertical space while keeping file details, status, usage values, and actions visible.", publishedAt: "2026-12-05T12:00:00.000Z" },
+  { id: "changelog-20261205-email-system-title", title: "Match email branding to the app title", details: "Password-reset emails now use the configured system title instead of a fixed product name.", publishedAt: "2026-12-05T11:51:33.000Z" },
+  { id: "changelog-20261205-html-reset-email", title: "Refresh password reset emails", details: "Password reset emails now have a clear, styled reset button while retaining a plain-text version and the configured localized messages.", publishedAt: "2026-12-05T11:49:14.000Z" },
+  { id: "changelog-20261205-reset-link-origin", title: "Fix password reset links", details: "Password reset emails now use one configured web address even when several browser origins are allowed.", publishedAt: "2026-12-05T11:47:52.000Z" },
+  { id: "changelog-20261205-smtp-error-messages", title: "Explain email test failures", details: "Email settings now show a clear message when SMTP authentication or connection fails, without displaying sensitive server details.", publishedAt: "2026-12-05T11:37:29.000Z" },
+  { id: "changelog-20261205-email-settings-save", title: "Fix saving email settings", details: "Email settings can now be saved without the unexpected-field error caused by the saved-password indicator.", publishedAt: "2026-12-05T11:33:30.000Z" },
+  { id: "changelog-20261205-email-settings-panel-refresh", title: "Polish Email settings and SMTP workflow", details: "The Email settings page now matches its navigation title, separates SMTP delivery, localized templates, and test delivery into clear sections, validates credentials and reset-link placeholders, and prevents testing unsaved settings.", publishedAt: "2026-12-05T11:30:00.000Z" },
+  { id: "changelog-20261205-recoverable-artifact-cleanup", title: "Make workbook deletion recoverable", details: "Deleted workbook paths are now retained for retry if file cleanup fails, and active translations cannot be deleted by a concurrent request.", publishedAt: "2026-12-05T11:29:15.000Z" },
+  { id: "changelog-20261205-private-native-api", title: "Keep local API access private", details: "Native development now binds the API to the local computer by default. The bind address remains configurable for deployments that need a different interface.", publishedAt: "2026-12-05T11:21:00.000Z" },
+  { id: "changelog-20261205-vocabulary-system-settings-menu", title: "Nest Vocabulary under System Settings", details: "Vocabulary no longer appears in the workspace sidebar. It is now a section inside System Settings, available to all users while administrative settings remain restricted.", publishedAt: "2026-12-05T11:00:00.000Z" },
+  { id: "changelog-20261205-settings-icon-uniformity", title: "Unify System Settings icon colors", details: "File processing and Maintenance notices icons in both the navigation and panel headings now use the same muted accent as the other System Settings icons.", publishedAt: "2026-12-05T10:45:00.000Z" },
+  { id: "changelog-20261205-settings-panel-icons", title: "Color icons inside settings panels", details: "The File processing and Maintenance notices panel headings now use distinct accent colors for their icons, matching the visual treatment used elsewhere in the application.", publishedAt: "2026-12-05T10:30:00.000Z" },
+  { id: "changelog-20261205-email-password-recovery", title: "Enable localized email password recovery", details: "Administrators can configure SMTP delivery and templates in English, Japanese, and Chinese. Local accounts can request expiring password reset links; OIDC-only users are directed to their administrator.", publishedAt: "2026-12-05T10:00:00.000Z" },
+  { id: "changelog-20261205-route-load-metadata", title: "Show route loading and page metadata", details: "Navigation keeps pages in place while a loading skeleton and progress bar appear. User detail pages show skeletons while loading, and private application pages include clear search and social metadata labels.", publishedAt: "2026-12-05T09:00:00.000Z" },
+  { id: "changelog-20261205-role-backfill", title: "Set safe default user access", details: "Existing installations keep a working administrator account, and newly added accounts start as general users until an administrator assigns a different level. Vocabulary is grouped under system settings and remains available read-only to general users.", publishedAt: "2026-12-05T08:00:00.000Z" },
+  { id: "changelog-20261205-role-access", title: "Assign user access levels", details: "Administrators can assign administrator, moderator, and general user access levels. Vocabulary editing is limited to administrators and moderators, and moderators cannot edit administrators’ groups.", publishedAt: "2026-12-05T07:00:00.000Z" },
+  { id: "changelog-20261205-first-install", title: "Unlock first-time setup", details: "New installations guide the installer through creating the first administrator and base.", publishedAt: "2026-12-05T06:00:00.000Z" },
+  {
+    id: "changelog-20261205-shell-and-brand",
+    title: "Update sign-in, navigation, and dashboard layout",
+    details: "Sign-in fields start empty. The navigation rail can collapse on desktop, history rows are more compact, and profile cards adapt to the available space. Installers can customize the application name.",
+    publishedAt: "2026-12-05T05:00:00.000Z",
+  },
+  {
+    id: "changelog-20261205-profile-neutral-metrics",
+    title: "Simplify profile metric colors",
+    details:
+      "Profile and usage values now use neutral text, and translation settings keep their action buttons aligned on one row on desktop.",
+    publishedAt: "2026-12-05T03:00:00.000Z",
+  },
+  {
+    id: "changelog-20261205-profile-visual-refresh",
+    title: "Refresh the profile overview",
+    details:
+      "Profile banners now use a stable GID-based color palette. The profile highlights email and edit actions, while overview and usage cards have larger gradient metrics with animated seven-day sparklines.",
+    publishedAt: "2026-12-05T02:00:00.000Z",
+  },
+  {
+    id: "changelog-20261205-dialog-action-icons",
+    title: "Align dialog actions and add icons",
+    details:
+      "Dialog action buttons now line up consistently, use clear action icons, and stack neatly on narrow screens.",
+    publishedAt: "2026-12-05T01:00:00.000Z",
+  },
+  {
+    id: "changelog-20261205-workbook-preview-details",
+    title: "Show workbook details in previews",
+    details:
+      "Workbook previews now show an Excel icon, translator, file size, translation date, and file type beside the filename.",
+    publishedAt: "2026-12-05T00:00:00.000Z",
+  },
   {
     id: "changelog-20261118-background-translation-verification-v7",
     title: "Started translations continue in the background",
@@ -917,18 +1039,18 @@ const initialHistory: ChangelogEntry[] = [
     publishedAt: "2026-11-12T01:10:00.000Z",
   },
   {
-    id: "changelog-20261112-profile-activity-dashboard",
-    title: "Bring profile and account activity together",
-    details:
-      "Moved account details out of the Settings dialog and added a responsive profile dashboard with personal workbook metrics, activity charts, and recent translations.",
-    publishedAt: "2026-11-12T00:30:00.000Z",
-  },
-  {
     id: "changelog-20261112-notification-count-badge",
     title: "Show full unread notification counts",
     details:
       "The unread count beside Notifications now expands to fit multiple digits instead of clipping them.",
     publishedAt: "2026-11-12T01:00:00.000Z",
+  },
+  {
+    id: "changelog-20261112-profile-activity-dashboard",
+    title: "Bring profile and account activity together",
+    details:
+      "Moved account details out of the Settings dialog and added a responsive profile dashboard with personal workbook metrics, activity charts, and recent translations.",
+    publishedAt: "2026-11-12T00:30:00.000Z",
   },
   {
     id: "changelog-20261112-notification-pagination",
@@ -1138,7 +1260,7 @@ export default function ChangelogPage({ token }: { token: string }) {
     <Stack gap="lg" className="changelog-page">
       <div className="changelog-heading">
         <Text component="h1" fz="h2" fw={700}>
-          {t("Changelog")}
+          <Group component="span" gap="xs"><ScrollText size={23} aria-hidden="true" />{t("Changelog")}</Group>
         </Text>
         <Text size="sm" c="dimmed">
           {t("Recent product updates.")}

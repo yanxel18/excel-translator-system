@@ -1,0 +1,103 @@
+---
+title: Database architecture and table designs
+---
+
+# Database architecture and table designs
+
+This reference describes the PostgreSQL schema in `project/apps/api/prisma/schema.prisma` and the additional SQL in `project/apps/api/prisma/migrations/`. The schema contains 21 application models. Prisma also maintains its own `_prisma_migrations` table. Apply migrations through the normal deployment process; do not edit an applied migration to change a constraint.
+
+## Database architecture
+
+PostgreSQL stores identities, configuration, upload and translation state, vocabulary, audit events, notifications, and changelog entries. Workbooks themselves are stored as files; jobs contain their paths and metadata. Database backups therefore need a coordinated file-storage backup and the keys needed to read encrypted settings. Review and test restore procedures before relying on them.
+
+The API accesses PostgreSQL through Prisma, and the ordered Prisma/SQL migrations manage schema changes and migration history. The [system architecture](./architecture.mdx) illustrates the service and storage boundaries. Database checks, unique and partial indexes, foreign keys, and triggers add safeguards beyond Prisma's model definitions. Some tables use a `default` identifier as a configuration singleton; this is enforced by a database check for some tables, while other settings rely on application behavior.
+
+## Entity relationship diagram
+
+Lines represent actual foreign keys only. A circle indicates an optional relationship; `||` indicates exactly one parent, and `o{` indicates zero or more children. The diagram scrolls horizontally; focus it and use the arrow keys when needed.
+
+<div className="database-erd" role="region" aria-label="Scrollable entity relationship diagram" tabIndex={0}>
+
+```mermaid
+erDiagram
+  Base |o--o{ User : "id to baseId"
+  User ||--o{ UserIdentity : has
+  User ||--o{ PasswordResetToken : has
+  User ||--o{ UploadSession : owns
+  User ||--o{ TranslationJob : owns
+  User ||--o{ VocabularyGroup : owns
+  User ||--o{ Notification : receives
+  User |o--o{ ManagementAudit : acts
+  VocabularyGroup |o--o{ TranslationJob : "optional vocabulary"
+  VocabularyGroup ||--o{ VocabularyEntry : contains
+  TranslationJob ||--o{ JobSheet : contains
+  TranslationJob |o--o{ Notification : "optional job"
+```
+
+</div>
+
+`Base.code` is the primary key. `Base.id` is a separate, unique, immutable compatibility key referenced by the nullable `User.baseId`. Deleting a referenced base is restricted. User-owned foreign keys specify cascading deletion, but a processing job or an upload with a retained reservation can prevent deletion of a parent user. A deleted audit actor or vocabulary group is set to null on the corresponding record. A job's sheets and related notifications cascade when that job is deleted.
+
+`ArtifactCleanup` intentionally has no foreign keys so that cleanup receipts survive job deletion. `UploadSession.completionJobId` is unique but is **not** a foreign key to `TranslationJob`; the diagram does not invent that relationship. Configuration tables, revoked tokens, changelog entries, cleanup receipts, and `_prisma_migrations` have no foreign-key lines in this diagram.
+
+## Reading the table designs
+
+The fields below are scalar database columns; Prisma relation properties are shown in the ERD rather than repeated as columns. `?` means nullable and `[]` means an array. Types follow Prisma: `String` is PostgreSQL text, `Int` integer, `Boolean` boolean, `Json` JSONB, `DateTime` timestamp without time zone, `Timestamptz` timestamp with time zone, and `UUID` the PostgreSQL UUID type. Named types such as `Language` are database enums. Prisma `@updatedAt` values are maintained by Prisma.
+
+The key and index notes summarize important rules rather than every index or default. Refer to the schema and migrations for the complete, authoritative definitions.
+
+### Installation, settings, and identity
+
+| Table | Columns by type | Keys and important behavior |
+| --- | --- | --- |
+| `Installation` | `String`: `id`; `Boolean`: `initialized` | Primary key `id`; installation initialization marker. |
+| `SmtpSettings` | `String`: `id`, `host`, `fromAddress`, `fromName`; `Boolean`: `enabled`, `secure`; `Int`: `port`; `String?`: `username`, `passwordCiphertext`; `Json`: `templates`; `DateTime`: `updatedAt` | Primary key `id`; application uses `default`. SMTP password is stored as ciphertext; templates contain localized reset messages. |
+| `PasswordResetToken` | `String`: `id`, `tokenHash`, `userId`; `DateTime`: `expiresAt`, `createdAt`; `DateTime?`: `consumedAt` | Primary key `id`; unique `tokenHash`; user foreign key cascades. Indexed by user/time and expiry. |
+| `User` | `AccessLevel?`: `accessLevel`; `String`: `id`, `username`; `String?`: `email`, `fullName`, `gid`, `passwordHash`, `baseId`; `Boolean`: `enabled`; `Int`: `sessionVersion`; `DateTime`: `createdAt`, `updatedAt` | Primary key `id`; unique `username` and `email`; normalized non-null GIDs are uniquely indexed. `fullName` is limited to 50 Unicode code points. Optional base foreign key restricts deletion. |
+| `Base` | `String`: `id`, `code`, `name`; `DateTime`: `createdAt`, `updatedAt` | Primary key `code`; unique, immutable `id`; a case-insensitive code index also prevents duplicate codes. |
+| `UserIdentity` | `String`: `id`, `subject`, `userId`; `IdentityProvider`: `provider`; `String?`: `providerUsername`; `DateTime`: `createdAt` | Primary key `id`; unique `provider`/`subject`; user foreign key cascades. |
+| `OidcSettings` | `String`: `id`; `AuthenticationMode`: `mode`; `Boolean`: `enabled`; `String?`: `keycloakUrl`, `realm`, `clientId`, `issuerUrl`, `requiredGroup`; `DateTime`: `updatedAt` | Primary key `id`; application uses `default`. The database requires `enabled` to agree with the authentication mode. |
+| `ApplicationSettings` | `String`: `id`; `Int`: `maxUploadSizeMb`, `maxConcurrentTranslations`; `DateTime`: `updatedAt` | Primary key `id`; database restricts `id` to `default`, upload limits to 1–200 MiB, and concurrency to 1–5. |
+| `AccessPolicy` | `String`: `id`; `Int`: `version`; `Json`: `permissions`; `DateTime`: `updatedAt` | Primary key `id`; application uses `default`; versioned permissions are JSON. |
+| `RevokedSessionToken` | `String`: `tokenHash`; `Timestamptz?`: `expiresAt` | `tokenHash` is the primary key; expiry is indexed. |
+
+### Uploads, jobs, and maintenance
+
+| Table | Columns by type | Keys and important behavior |
+| --- | --- | --- |
+| `UploadStorageBudget` | `String`: `id`; `Int`: `reservedBytes` | Primary key `id`; database restricts `id` to `default` and reservations to 0–1 GiB. |
+| `UploadSession` | `UUID`: `id`, `clientUploadId`, `completionJobId`; `String`: `ownerId`, `fileName`; `Timestamptz?`: `snapshotCapturedAt`, `completedAt`; `String?`: `snapshotUsername`, `snapshotGid`, `snapshotBaseId`, `snapshotBaseCode`; `Int`: `fileSize`, `chunkSize`, `bytesReceived`, `nextChunkIndex`, `reservedBytes`; `String[]`: `chunkHashes`; `UploadSessionStatus`: `status`; `Timestamptz`: `createdAt`, `expiresAt`, `updatedAt` | Primary key `id`; unique `completionJobId` and `ownerId`/`clientUploadId`; user foreign key cascades. A partial unique index limits each owner to one unfinished or still-reserved upload. |
+| `TranslationJob` | `String`: `id`, `ownerId`, `fileName`, `mimeType`, `sourcePath`; `Timestamptz?`: `snapshotCapturedAt`; `String?`: `snapshotUsername`, `snapshotGid`, `snapshotBaseId`, `snapshotBaseCode`, `sourceSha256`, `originalArtifactName`, `translatedArtifactName`, `outputPath`, `vocabularyGroupId`, `error`; `JobStatus`: `status`; `Int`: `fileSize`, `progress`; `Language`: `sourceLanguage`, `targetLanguage`; `Json`: `selectedSheets`; `Json?`: `availableSheets`; `Int?`: `textCount`, `inputCharacters`, `outputCharacters`, `inputTokensEstimate`, `outputTokensEstimate`, `elapsedMs`; `DateTime?`: `startedAt`, `completedAt`; `DateTime`: `createdAt`, `updatedAt` | Primary key `id`; owner foreign key cascades; optional vocabulary foreign key is set null. Indexed by owner/time, status/time, and vocabulary group. |
+| `JobSheet` | `String`: `id`, `jobId`, `sheetName`; `Boolean`: `isSelected`; `Int?`: `textCount` | Primary key `id`; unique `jobId`/`sheetName`; job foreign key cascades. |
+| `ArtifactCleanup` | `String`: `jobId`, `ownerId`, `sourcePath`; `String?`: `outputPath`, `lastError`; `Timestamptz`: `createdAt`; `Int`: `attempts` | `jobId` is the primary key but is not a foreign key. Cleanup attempts and creation time are indexed. |
+| `MaintenanceSchedule` | `String`: `id`; `Boolean`: `enabled`; `Timestamptz?`: `startsAt`, `endsAt` | Primary key `id`; database restricts `id` to `default` and requires a valid start/end pair when a window is configured. |
+
+The database checks upload metadata for `.xlsx` files up to 200 MiB, 1 MiB chunks, valid chunk hashes, and a 24-hour expiry. The shared reservation budget is 1 GiB; application settings or other validation can impose tighter limits. These are configuration and integrity limits, not a guarantee of successful translation at the maximum size.
+
+Triggers protect captured upload identity, recorded source hashes, and stored artifact names from modification. Processing jobs cannot be deleted; deleting a job records an artifact-cleanup receipt. These safeguards and their exact conditions are defined in the migrations.
+
+### Vocabulary, audit, notifications, and history
+
+| Table | Columns by type | Keys and important behavior |
+| --- | --- | --- |
+| `VocabularyGroup` | `String`: `id`, `ownerId`, `name`; `String?`: `description`; `Language`: `sourceLanguage`, `targetLanguage`; `DateTime`: `createdAt`, `updatedAt` | Primary key `id`; unique owner/name/language pair; owner foreign key cascades. |
+| `VocabularyEntry` | `String`: `id`, `groupId`, `source`, `target`; `DateTime`: `createdAt`, `updatedAt` | Primary key `id`; unique `groupId`/`source`; group foreign key cascades. |
+| `ManagementAudit` | `String`: `id`, `action`, `targetType`, `targetId`; `String?`: `actorId`; `Json`: `changes`; `DateTime`: `createdAt` | Primary key `id`; optional actor foreign key is set null. Indexed by actor/time and target/time. |
+| `Notification` | `String`: `id`, `userId`, `title`, `message`; `String?`: `jobId`, `eventKey`; `NotificationType`: `type`; `Boolean`: `isRead`; `DateTime`: `createdAt` | Primary key `id`; user and optional job foreign keys cascade. Indexed for user/read/time, user/time, job, and event key. |
+| `ChangelogEntry` | `String`: `id`, `title`, `details`; `DateTime`: `publishedAt`, `createdAt` | Primary key `id`; publication time is indexed. Entries are global, not user-owned. |
+
+Prisma's internal `_prisma_migrations` table tracks migration history; it is not an application model. Its exact columns and lifecycle belong to Prisma, not the application schema.
+
+## Enum values
+
+| Enum | Values |
+| --- | --- |
+| `AccessLevel` | `ADMINISTRATOR`, `MODERATOR`, `GENERAL` |
+| `IdentityProvider` | `LOCAL`, `KEYCLOAK` |
+| `AuthenticationMode` | `LOCAL`, `OIDC`, `HYBRID` |
+| `UploadSessionStatus` | `RECEIVING`, `FINALIZING`, `COMPLETED`, `CANCELLED`, `EXPIRED`, `FAILED` |
+| `JobStatus` | `PENDING`, `PROCESSING`, `COMPLETED`, `CANCELLED`, `FAILED` |
+| `Language` | `ENGLISH`, `JAPANESE`, `CHINESE` |
+| `NotificationType` | `JOB_QUEUED`, `JOB_PROGRESS`, `JOB_COMPLETED`, `JOB_FAILED`, `JOB_CANCELLED` |
+
+See the [system architecture](./architecture.mdx) for deployment boundaries and the [bill of materials](./bill-of-materials.mdx) for software and infrastructure components.

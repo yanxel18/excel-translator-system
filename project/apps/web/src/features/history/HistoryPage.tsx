@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { downloadFilename, translatedDownloadFilename } from "../../api/download-filename";
 import {
   ActionIcon,
   Badge,
-  Box,
   Button,
   Group,
   Modal,
@@ -25,8 +25,11 @@ import {
   ArrowUpDown,
   Search,
   Download,
+  FileDown,
   Eye,
   Languages,
+  Maximize2,
+  Minimize2,
   Trash2,
   X,
 } from "lucide-react";
@@ -38,6 +41,7 @@ import ApiService, {
 } from "../../api";
 import { SessionExpiredError, trackedFetch } from "../../api/client";
 import IbisPreview from "./IbisPreview";
+import WorkbookPreviewTitle from "./WorkbookPreviewTitle";
 import { useLocale } from "../shared/LocaleProvider";
 import { languageName } from "../shared/language-options";
 import WorkbookIcon from "../shared/WorkbookIcon";
@@ -76,25 +80,18 @@ function UsageBars({
   output?: number | null;
 }) {
   const { t, locale } = useLocale();
-  const maximum = Math.max(input ?? 0, output ?? 0, 1);
   return (
-    <Stack gap="xs" className="history-usage">
+    <Group gap="xs" wrap="nowrap" className="history-usage">
       {[
         { label: t("Input"), value: input },
         { label: t("Output"), value: output },
       ].map(({ label, value }) => (
-        <Box key={label}>
-          <Text size="sm">
-            {label}: {value?.toLocaleString(locale) ?? t("Not available")}
-          </Text>
-          {value != null && (
-            <Box className="history-usage-track" aria-hidden="true">
-              <Box className="history-usage-fill" style={{ width: `${(value / maximum) * 100}%` }} />
-            </Box>
-          )}
-        </Box>
+        <Text key={label} size="sm" aria-label={`${label}: ${value?.toLocaleString(locale) ?? t("Not available")}`}>
+          <Text component="span" size="sm" c="dimmed">{label}:</Text>{" "}
+          {value?.toLocaleString(locale) ?? t("Not available")}
+        </Text>
       ))}
-    </Stack>
+    </Group>
   );
 }
 
@@ -133,9 +130,11 @@ export default function HistoryPage({
   const [refreshKey, setRefreshKey] = useState(0);
   const [previewJob, setPreviewJob] = useState<Job | null>(null);
   const [version, setVersion] = useState<"source" | "translated">("translated");
+  const [previewMaximized, setPreviewMaximized] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Job | null>(null);
   const closePreview = useCallback(() => {
     setPreviewJob(null);
+    setPreviewMaximized(false);
   }, []);
 
   useEffect(() => {
@@ -238,17 +237,19 @@ export default function HistoryPage({
     setVersion(nextVersion);
   };
 
-  const download = async (job: Job) => {
+  const download = async (job: Job, version: "original" | "translated" = "translated") => {
     setError("");
     try {
-      const response = await trackedFetch(ApiService.downloadUrl(job.id), {
+      const response = await trackedFetch(`${ApiService.downloadUrl(job.id)}?version=${version}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error("Download failed.");
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${job.fileName.replace(/\.xlsx$/i, "")}-translated.xlsx`;
+      link.download = version === "translated"
+        ? translatedDownloadFilename(job.fileName, locale)
+        : downloadFilename(response, `${job.fileName.replace(/\.xlsx$/i, "")}-${version}.xlsx`);
       link.click();
       URL.revokeObjectURL(url);
     } catch (reason) {
@@ -306,11 +307,11 @@ export default function HistoryPage({
             {t(label)}
           </Text>
           {sort !== column ? (
-            <ArrowUpDown size={14} aria-hidden="true" />
+            <ArrowUpDown size={16} aria-hidden="true" />
           ) : direction === "asc" ? (
-            <ArrowUp size={14} aria-hidden="true" />
+            <ArrowUp size={16} aria-hidden="true" />
           ) : (
-            <ArrowDown size={14} aria-hidden="true" />
+            <ArrowDown size={16} aria-hidden="true" />
           )}
         </Group>
       </UnstyledButton>
@@ -337,7 +338,7 @@ export default function HistoryPage({
           </Text>
           <Text size="sm" c="dimmed">
             {t("Input usage appears after extraction; output usage appears after completion. Tokens are estimates, not model usage.")}{" "}
-            {t("Bars compare input and output within each file.")}
+            {t("Input and output values are shown for each file.")}
             <TokenExplanation />
           </Text>
         </div>
@@ -351,13 +352,13 @@ export default function HistoryPage({
         style={{ overflow: "hidden" }}
       >
         <Group justify="space-between" p="md" className="history-table-toolbar">
-          <Text fw={700}>{t("Translation history")}</Text>
+          <Text size="md" fw={700}>{t("Translation history")}</Text>
           <TextInput
             className="history-search-field"
             type="search"
             aria-label={t("Search workbooks")}
             placeholder={t("Search by Excel filename")}
-            leftSection={<Search size={18} />}
+            leftSection={<Search size={20} aria-hidden="true" />}
             rightSection={
               searchValue ? (
                 <ActionIcon
@@ -414,10 +415,10 @@ export default function HistoryPage({
               tabIndex: 0,
             }}
           >
-            <Table
+            <Table className="compact-history"
               highlightOnHover
-              verticalSpacing="md"
-              horizontalSpacing="lg"
+              verticalSpacing={2}
+              horizontalSpacing="xs"
               miw={1000}
             >
               <Table.Thead>
@@ -439,12 +440,12 @@ export default function HistoryPage({
                     <Table.Td>
                       <Group gap="sm" wrap="nowrap">
                         <ThemeIcon
-                          size={36}
-                          radius="md"
+                          size={32}
+                          radius="sm"
                           color="blue"
                           variant="light"
                         >
-                          <WorkbookIcon size={18} />
+                          <WorkbookIcon size={20} />
                         </ThemeIcon>
                         <UnstyledButton
                           className="history-filename"
@@ -463,6 +464,7 @@ export default function HistoryPage({
                     </Table.Td>
                     <Table.Td>
                       <Badge
+                        size="sm"
                         variant="light"
                         color={
                           job.status === "COMPLETED"
@@ -507,6 +509,11 @@ export default function HistoryPage({
                             onClick={() => openPreview(job, "source")}
                           >
                             <Eye size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label={t("Download original")}>
+                          <ActionIcon variant="subtle" aria-label={`${t("Download original")} ${job.fileName}`} onClick={() => void download(job, "original")}>
+                            <FileDown size={16} />
                           </ActionIcon>
                         </Tooltip>
                         {job.status === "COMPLETED" && (
@@ -565,7 +572,7 @@ export default function HistoryPage({
                 onChange={changePage}
                 total={totalPages}
                 disabled={loading}
-                size="xs"
+                size="sm"
                 gap={4}
                 siblings={0}
               />
@@ -574,7 +581,7 @@ export default function HistoryPage({
               label={t("Rows per page")}
               aria-label={t("Rows per page")}
               title={t("Rows per page")}
-              size="xs"
+              size="sm"
               className="history-page-size"
               classNames={{ label: "history-page-size-label" }}
               data={pageSizes.map((size) => ({
@@ -594,6 +601,7 @@ export default function HistoryPage({
       <Modal
         opened={Boolean(previewJob)}
         onClose={closePreview}
+        fullScreen={previewMaximized}
         title={
           <Group
             justify="space-between"
@@ -601,9 +609,13 @@ export default function HistoryPage({
             gap="md"
             style={{ minWidth: 0, flex: 1 }}
           >
-            <Text size="sm" fw={600} truncate>
-              {previewJob?.fileName ?? t("Workbook preview")}
-            </Text>
+            {previewJob ? (
+              <WorkbookPreviewTitle job={previewJob} />
+            ) : (
+              <Text size="sm" fw={600}>
+                {t("Workbook preview")}
+              </Text>
+            )}
             <Select
               aria-label={t("Preview version")}
               value={version}
@@ -616,6 +628,16 @@ export default function HistoryPage({
               }}
               w={150}
             />
+            <Tooltip label={t(previewMaximized ? "Restore preview size" : "Maximize preview")}>
+              <ActionIcon
+                variant="subtle"
+                size="lg"
+                aria-label={t(previewMaximized ? "Restore preview size" : "Maximize preview")}
+                onClick={() => setPreviewMaximized((value) => !value)}
+              >
+                {previewMaximized ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+              </ActionIcon>
+            </Tooltip>
           </Group>
         }
         size="95%"
@@ -628,6 +650,7 @@ export default function HistoryPage({
             name={previewJob.fileName}
             version={version}
             token={token}
+            maximized={previewMaximized}
             onClose={closePreview}
           />
         )}
@@ -645,11 +668,11 @@ export default function HistoryPage({
               pendingDelete?.fileName ?? "",
             )}
           </Text>
-          <Group justify="end">
-            <Button variant="default" onClick={() => setPendingDelete(null)}>
+          <Group justify="end" className="dialog-actions">
+            <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={() => setPendingDelete(null)}>
               {t("Cancel")}
             </Button>
-            <Button color="red" onClick={() => void deleteJob()}>
+            <Button color="red" leftSection={<Trash2 size={16} aria-hidden="true" />} onClick={() => void deleteJob()}>
               {t("Delete")}
             </Button>
           </Group>

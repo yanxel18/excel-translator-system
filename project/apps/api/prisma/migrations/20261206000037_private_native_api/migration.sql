@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-private-native-api', 'Keep local API access private', 'Native development now binds the API to the local computer by default. The bind address remains configurable for deployments that need a different interface.', '2026-12-05T11:21:00.000Z') ON CONFLICT ("id") DO NOTHING;

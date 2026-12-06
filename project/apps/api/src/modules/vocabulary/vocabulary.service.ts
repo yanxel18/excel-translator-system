@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -8,6 +9,8 @@ import { Language } from "../../generated/prisma/client";
 import { PrismaService } from "../persistence/prisma.service";
 import { isSupportedLanguagePair } from "../job-management/language-pairs";
 import { requiredText } from "../../common/management-validation";
+import { AccessPolicyService } from "../access-control/access-policy.service";
+import { effectiveAccessLevel } from "../access-control/access-level";
 
 const MAX_GROUP_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
@@ -28,12 +31,31 @@ interface EntryInput {
 
 @Injectable()
 export class VocabularyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly policies: AccessPolicyService) {}
+
+  private async actor(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id }, select: { accessLevel: true, baseId: true, username: true } });
+    if (!user) throw new NotFoundException("User not found.");
+    return { ...user, accessLevel: effectiveAccessLevel(user.accessLevel, user.username) };
+  }
+
+  private async canEdit(actorId: string, groupId?: string) {
+    const actor = await this.actor(actorId);
+    if (!(await this.policies.allows(actor.accessLevel, groupId ? "vocabularyEdit" : "vocabularyCreate"))) return false;
+    if (!groupId) return true;
+    const group = await this.prisma.vocabularyGroup.findUnique({
+      where: { id: groupId },
+      select: { ownerId: true, owner: { select: { accessLevel: true, baseId: true, username: true } } },
+    });
+    if (!group) throw new NotFoundException("Vocabulary group not found.");
+    if (actor.accessLevel === "ADMINISTRATOR") return true;
+    return effectiveAccessLevel(group.owner.accessLevel, group.owner.username) !== "ADMINISTRATOR" &&
+      (actor.baseId ? group.owner.baseId === actor.baseId : group.ownerId === actorId);
+  }
 
   private async group(id: string, ownerId: string) {
-    const group = await this.prisma.vocabularyGroup.findFirst({
-      where: { id, ownerId },
-    });
+    if (!(await this.canEdit(ownerId, id))) throw new NotFoundException("Vocabulary group not found.");
+    const group = await this.prisma.vocabularyGroup.findUnique({ where: { id } });
     if (!group) throw new NotFoundException("Vocabulary group not found.");
     return group;
   }
@@ -61,15 +83,69 @@ export class VocabularyService {
     }
   }
 
-  list(ownerId: string) {
-    return this.prisma.vocabularyGroup.findMany({
-      where: { ownerId },
-      include: { entries: { orderBy: { source: "asc" } } },
+  private async visibility(ownerId: string) {
+    const actor = await this.actor(ownerId);
+    if (!(await this.policies.allows(actor.accessLevel, "vocabularyRead")))
+      throw new ForbiddenException("Vocabulary access is disabled by access policy.");
+    const policy = await this.policies.get();
+    const where = actor.accessLevel === "ADMINISTRATOR"
+      ? {}
+      : actor.accessLevel === "MODERATOR"
+        ? {
+            owner: {
+              OR: [{ accessLevel: { not: "ADMINISTRATOR" as const } }, { accessLevel: null }],
+              ...(!policy.vocabularySharingAcrossBases && actor.baseId ? { baseId: actor.baseId } : {}),
+            },
+            ...(!policy.vocabularySharingAcrossBases && !actor.baseId ? { ownerId } : {}),
+          }
+        : policy.vocabularySharingAcrossBases
+          ? {}
+          : actor.baseId ? { owner: { baseId: actor.baseId } } : { ownerId };
+    return { actor, where };
+  }
+
+  async findForTranslation(ownerId: string, groupId: string, sourceLanguage: Language, targetLanguage: Language) {
+    const { actor, where } = await this.visibility(ownerId);
+    const group = await this.prisma.vocabularyGroup.findFirst({
+      where: { ...where, id: groupId, sourceLanguage, targetLanguage },
+      include: {
+        entries: { select: { source: true, target: true } },
+        owner: { select: { accessLevel: true, username: true } },
+      },
+    });
+    if (!group) return null;
+    const { owner, ...visibleGroup } = group;
+    if (actor.accessLevel === "MODERATOR" &&
+        effectiveAccessLevel(owner.accessLevel, owner.username) === "ADMINISTRATOR")
+      return null;
+    return visibleGroup;
+  }
+
+  async list(ownerId: string) {
+    const { actor, where } = await this.visibility(ownerId);
+    const groups = await this.prisma.vocabularyGroup.findMany({
+      where,
+      include: {
+        entries: { orderBy: { source: "asc" } },
+        owner: { select: { accessLevel: true, baseId: true, username: true } },
+      },
       orderBy: { name: "asc" },
     });
+    const canEditVocabulary = await this.policies.allows(actor.accessLevel, "vocabularyEdit");
+    return groups.filter(({ owner }) =>
+      actor.accessLevel !== "MODERATOR" ||
+      effectiveAccessLevel(owner.accessLevel, owner.username) !== "ADMINISTRATOR"
+    ).map(({ owner, ...group }) => ({
+      ...group,
+      canEdit: canEditVocabulary && (actor.accessLevel === "ADMINISTRATOR" ||
+        (effectiveAccessLevel(owner.accessLevel, owner.username) !== "ADMINISTRATOR" &&
+          (actor.baseId ? owner.baseId === actor.baseId : group.ownerId === ownerId))
+      ),
+    }));
   }
 
   async createGroup(ownerId: string, input: GroupInput) {
+    if (!(await this.canEdit(ownerId))) throw new ForbiddenException("Vocabulary editing access is required.");
     if (!input || typeof input !== "object")
       throw new BadRequestException("Vocabulary group details are required.");
     const name = requiredText(input.name, "Name", MAX_GROUP_NAME_LENGTH);

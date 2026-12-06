@@ -7,6 +7,7 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
+import { Play, Save, X } from "lucide-react";
 import { Job, Language, VocabularyGroup } from "../../api";
 import { LANGUAGE_OPTIONS } from "../shared/language-options";
 import { useLocale } from "../shared/LocaleProvider";
@@ -65,6 +66,7 @@ export default function TranslationSettingsModal({
       opened={Boolean(job)}
       onClose={onClose}
       title={t("Translation settings")}
+      size="lg"
       centered
     >
       {job && (
@@ -127,14 +129,15 @@ export default function TranslationSettingsModal({
               {error}
             </Text>
           )}
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+          <Group justify="flex-end" wrap="nowrap" className="dialog-actions">
+            <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={onClose}>
               {t("Cancel")}
             </Button>
-            <Button onClick={() => onSave()} loading={busy} disabled={!valid}>
+            <Button leftSection={<Save size={16} aria-hidden="true" />} onClick={() => onSave()} loading={busy} disabled={!valid}>
               {t("Save settings")}
             </Button>
             <Button
+              leftSection={<Play size={16} aria-hidden="true" />}
               onClick={() => onSave(true)}
               loading={busy}
               disabled={!valid}

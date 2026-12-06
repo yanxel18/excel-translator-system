@@ -1,13 +1,24 @@
 import {
   drawingReferences,
+  DRAWING_ANCHOR,
+  DRAWING_ANCHOR_START,
   DRAWING_PARAGRAPH,
+  enableShapeTextAutoFit,
+  growTranslatedShape,
   isolateDrawing,
+  worksheetRowHeights,
 } from "./drawing-text";
 import { BadRequestException } from "@nestjs/common";
 import JSZip = require("jszip");
 import { hasAttribute, sharedStringIndex } from "./worksheet-cells";
 import { selectWorksheets, WorksheetPart } from "./worksheet-parts";
-import { escapeXml, replaceVisibleText } from "./xml-text";
+import {
+  escapeXml,
+  removeEmptyTextRuns,
+  removePhoneticAnnotations,
+  replaceVisibleText,
+  xmlText,
+} from "./xml-text";
 
 export interface WorkbookTranslation {
   id: string;
@@ -64,10 +75,12 @@ export async function patchWorkbook(
       if (preservedShared.has(index)) {
         const nextIndex = items.length + clones.length;
         clonedShared.set(index, nextIndex);
-        clones.push(replaceVisibleText(item, translated));
+        clones.push(
+          removeEmptyTextRuns(removePhoneticAnnotations(replaceVisibleText(item, translated))),
+        );
         return item;
       }
-      return replaceVisibleText(item, translated);
+      return removeEmptyTextRuns(removePhoneticAnnotations(replaceVisibleText(item, translated)));
     });
 
     if (clones.length) {
@@ -98,8 +111,13 @@ export async function patchWorkbook(
     );
   }
 
+  const translatedCells = new Map<string, Map<string, string>>();
   for (const part of selectedParts) {
     let xml = await zip.file(part)!.async("string");
+    translatedCells.set(
+      part,
+      translatedCellValues(xml, part, translatedValues, selectedShared),
+    );
     if (clonedShared.size) {
       xml = xml.replace(
         /<c\b(?![^>]*\/\s*>)([^>]*)>[\s\S]*?<\/c>/g,
@@ -154,11 +172,20 @@ export async function patchWorkbook(
       return cell.replace(
         /(<is(?:\s[^>]*)?>)([\s\S]*?)(<\/is>)/,
         (_all, open, content, close) =>
-          open + replaceVisibleText(content, translated) + close,
+          open +
+          removeEmptyTextRuns(removePhoneticAnnotations(replaceVisibleText(content, translated))) +
+          close,
       );
     });
     zip.file(part, xml);
   }
+
+  await refreshReferenceFormulaResults(
+    zip,
+    worksheets,
+    selectedParts,
+    translatedCells,
+  );
 
   const references = await drawingReferences(zip, worksheets);
   for (const part of new Set(
@@ -170,10 +197,6 @@ export async function patchWorkbook(
       (reference) =>
         reference.part === part && selectedParts.has(reference.sheet),
     );
-    const hasTranslations = translations.some((translation) =>
-      translation.id.startsWith(`drawing:${part}:`),
-    );
-    if (!hasTranslations) continue;
     const sharedWithOtherSheet = references.some(
       (reference) =>
         reference.part === part && !selectedParts.has(reference.sheet),
@@ -182,21 +205,238 @@ export async function patchWorkbook(
       ? await isolateDrawing(zip, part, chosenReferences)
       : part;
     let index = 0;
-    const xml = (await zip.file(target)!.async("string")).replace(
-      new RegExp(DRAWING_PARAGRAPH.source, "g"),
-      (paragraph) => {
-        const translated = translatedValues.get(`drawing:${part}:${index++}`);
-        return translated === undefined
-          ? paragraph
-          : replaceVisibleText(paragraph, translated);
-      },
+    const rows = worksheetRowHeights(
+      await zip.file(chosenReferences[0].sheet)!.async("string"),
+    );
+    const translateParagraphs = (xml: string) => {
+      let changed = false;
+      const result = xml.replace(
+        new RegExp(DRAWING_PARAGRAPH.source, "g"),
+        (paragraph) => {
+          const translated = translatedValues.get(
+            `drawing:${part}:${index++}`,
+          );
+          if (translated === undefined) return paragraph;
+          changed = true;
+          return replaceVisibleText(paragraph, translated);
+        },
+      );
+      return { result, changed };
+    };
+    const xml = enableShapeTextAutoFit(
+      (await zip.file(target)!.async("string")).replace(
+        new RegExp(
+          `${DRAWING_ANCHOR.source}|${DRAWING_PARAGRAPH.source}`,
+          "g",
+        ),
+        (match) => {
+          const { result, changed } = translateParagraphs(match);
+          // Unwrapped shapes start wrapping below, so they need a new height too.
+          const unwrapped = /<(?:[\w.-]+:)?bodyPr\b[^>]*\bwrap=(['"])none\1/.test(match);
+          return (changed || unwrapped) && DRAWING_ANCHOR_START.test(match)
+            ? growTranslatedShape(result, rows)
+            : result;
+        },
+      ),
     );
     zip.file(target, xml);
   }
+
+  await enableWorkbookRecalculation(zip);
 
   return zip.generateAsync({
     type: "nodebuffer",
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
+}
+
+const CELL = /<c\b(?![^>]*\/\s*>)([^>]*)>[\s\S]*?<\/c>/g;
+const FORMULA = /<f(?:\s[^>]*)?\s*\/?\s*>/;
+
+function cellReference(attributes: string): string | undefined {
+  return /(?:^|\s)r=(['"])\$?([A-Z]{1,3})\$?(\d+)\1/i
+    .exec(attributes)
+    ?.slice(2)
+    .join("")
+    .toUpperCase();
+}
+
+/** Map each translated non-formula cell in a worksheet to its new text. */
+function translatedCellValues(
+  xml: string,
+  part: string,
+  translatedValues: Map<string, string>,
+  selectedShared: Set<number>,
+): Map<string, string> {
+  const values = new Map<string, string>();
+  let stringIndex = 0;
+  let inlineIndex = 0;
+  for (const [cell, attributes] of xml.matchAll(new RegExp(CELL.source, "g"))) {
+    const isString = hasAttribute(attributes, "t", "str");
+    const isInline = /<is(?:\s[^>]*)?>/.test(cell);
+    const id = isString
+      ? `cell:${part}:${stringIndex++}`
+      : isInline
+        ? `inline:${part}:${inlineIndex++}`
+        : undefined;
+    if (FORMULA.test(cell)) continue;
+    const reference = cellReference(attributes);
+    if (!reference) continue;
+    let translated: string | undefined;
+    if (hasAttribute(attributes, "t", "s")) {
+      const index = sharedStringIndex(cell);
+      if (index !== undefined && selectedShared.has(index))
+        translated = translatedValues.get(`shared:${index}`);
+    } else if (id) {
+      translated = translatedValues.get(id);
+    }
+    if (translated !== undefined) values.set(reference, translated);
+  }
+  return values;
+}
+
+/**
+ * Excel Protected View and workbook previews show cached formula results
+ * without recalculating. Update cached text results of formulas that only
+ * reference a translated cell (for example `=M3` or `=Sheet1!$M$3`), including
+ * chains of such references; other formulas keep their cached values and rely
+ * on recalculation on open.
+ */
+async function refreshReferenceFormulaResults(
+  zip: JSZip,
+  worksheets: WorksheetPart[],
+  selectedParts: Set<string>,
+  translatedCells: Map<string, Map<string, string>>,
+): Promise<void> {
+  if (![...translatedCells.values()].some((values) => values.size)) return;
+  const partsByName = new Map(
+    worksheets.map(({ name, part }) => [name.toLowerCase(), part]),
+  );
+  const documents = new Map<string, string>();
+  for (const part of selectedParts) {
+    const file = zip.file(part);
+    if (file) documents.set(part, await file.async("string"));
+  }
+  const changedParts = new Set<string>();
+  const maximumPasses = 64;
+  for (let pass = 0; pass < maximumPasses; pass++) {
+    let changedInPass = false;
+    for (const [part, xml] of documents) {
+      const values = translatedCells.get(part) ?? new Map<string, string>();
+      translatedCells.set(part, values);
+      const next = xml.replace(
+        new RegExp(CELL.source, "g"),
+        (cell, attributes: string) => {
+          if (!hasAttribute(attributes, "t", "str")) return cell;
+          const formula = /<f(?:\s([^>]*))?>([\s\S]*?)<\/f>/.exec(cell);
+          if (
+            !formula ||
+            /(?:^|\s)t=(['"])(?:shared|array|dataTable)\1/.test(formula[1] ?? "")
+          )
+            return cell;
+          const target =
+            /^\s*=?\s*(?:(?:'((?:[^']|'')+)'|([^'!:\s()]+))!)?\$?([A-Z]{1,3})\$?(\d+)\s*$/i.exec(
+              xmlText(formula[2]),
+            );
+          const reference = cellReference(attributes);
+          if (!target || !reference) return cell;
+          const sheetName = target[1]?.replace(/''/g, "'") ?? target[2];
+          const targetPart = sheetName
+            ? partsByName.get(sheetName.toLowerCase())
+            : part;
+          const value = targetPart
+            ? translatedCells
+                .get(targetPart)
+                ?.get(`${target[3]}${target[4]}`.toUpperCase())
+            : undefined;
+          if (value === undefined || values.get(reference) === value)
+            return cell;
+          values.set(reference, value);
+          changedInPass = true;
+          changedParts.add(part);
+          return cell.replace(
+            /(<v(?:\s[^>]*)?>)[\s\S]*?(<\/v>)|<v(?:\s[^>]*)?\/>/,
+            (_value, open?: string, close?: string) =>
+              (open ?? "<v>") + escapeXml(value) + (close ?? "</v>"),
+          );
+        },
+      );
+      documents.set(part, next);
+    }
+    if (!changedInPass) break;
+  }
+  for (const part of changedParts) zip.file(part, documents.get(part)!);
+}
+
+async function enableWorkbookRecalculation(zip: JSZip): Promise<void> {
+  const workbookFile = zip.file("xl/workbook.xml");
+  if (!workbookFile)
+    throw new BadRequestException("The workbook metadata part is missing.");
+
+  let xml = await workbookFile.async("string");
+  const calculationProperties =
+    /<((?:[A-Za-z_][\w.-]*:)?calcPr)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/;
+  if (calculationProperties.test(xml)) {
+    xml = xml.replace(
+      calculationProperties,
+      (_element, name: string, attributes: string, children?: string) => {
+        let nextAttributes = attributes;
+        nextAttributes = setXmlAttribute(nextAttributes, "calcMode", "auto");
+        nextAttributes = setXmlAttribute(nextAttributes, "fullCalcOnLoad", "1");
+        nextAttributes = setXmlAttribute(nextAttributes, "forceFullCalc", "1");
+        return children === undefined
+          ? `<${name}${nextAttributes}/>`
+          : `<${name}${nextAttributes}>${children}</${name}>`;
+      },
+    );
+  } else {
+    const workbookRoot = /<((?:[A-Za-z_][\w.-]*:)?workbook)\b/.exec(xml)?.[1];
+    if (!workbookRoot)
+      throw new BadRequestException("The workbook metadata part is malformed.");
+    const prefix = workbookRoot.includes(":")
+      ? `${workbookRoot.split(":")[0]}:`
+      : "";
+    const properties = `<${prefix}calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>`;
+    // CT_Workbook requires calculation properties before these optional children.
+    const laterChild = findLaterWorkbookChild(xml, prefix);
+    if (laterChild !== undefined) {
+      xml = xml.slice(0, laterChild) + properties + xml.slice(laterChild);
+    } else {
+      const closingRoot = `</${workbookRoot}>`;
+      const closingIndex = xml.lastIndexOf(closingRoot);
+      if (closingIndex < 0)
+        throw new BadRequestException("The workbook metadata part is malformed.");
+      xml = xml.slice(0, closingIndex) + properties + xml.slice(closingIndex);
+    }
+  }
+  zip.file("xl/workbook.xml", xml);
+}
+
+function findLaterWorkbookChild(xml: string, prefix: string): number | undefined {
+  const laterNames = new Set([
+    "oleSize", "customWorkbookViews", "pivotCaches", "smartTagPr",
+    "smartTagTypes", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst",
+  ].map((name) => prefix + name));
+  // Scan tags at workbook depth only; earlier children can contain their own extLst.
+  const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<\/?[A-Za-z_][\w.:-]*(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+  let depth = 0;
+  for (const match of xml.matchAll(tokens)) {
+    const token = match[0];
+    if (/^<\//.test(token)) { depth--; continue; }
+    if (/^<[!?]/.test(token)) continue;
+    const name = /^<([^\s/>]+)/.exec(token)?.[1];
+    if (depth === 1 && name && laterNames.has(name)) return match.index;
+    if (!/\/\s*>$/.test(token)) depth++;
+  }
+  return undefined;
+}
+
+function setXmlAttribute(attributes: string, name: string, value: string): string {
+  const pattern = new RegExp(`(\\b${name}=)(['"])(.*?)\\2`);
+  if (pattern.test(attributes))
+    return attributes.replace(pattern, (_match, prefix: string) =>
+      `${prefix}"${value}"`,
+    );
+  return `${attributes} ${name}="${value}"`;
 }

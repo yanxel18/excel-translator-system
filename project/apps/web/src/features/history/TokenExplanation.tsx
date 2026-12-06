@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Anchor, Box, Button, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Anchor, Box, Button, Group, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { useLocale } from "../shared/LocaleProvider";
+import { X } from "lucide-react";
 import "./TokenExplanation.css";
 
 export default function TokenExplanation() {
@@ -44,7 +45,11 @@ export default function TokenExplanation() {
             <Text><code>こんにちは</code>: {t("15 UTF-8 bytes ÷ 4, rounded up = 4")}</Text>
           </Box>
           <Text>{t("These text-only estimates are not actual model usage or billing. They exclude prompts and other request overhead, and do not depend on the selected model.")}</Text>
-          <Button variant="default" onClick={() => setOpened(false)}>{t("Close")}</Button>
+          <Group justify="flex-end" className="dialog-actions">
+            <Button variant="default" leftSection={<X size={16} aria-hidden="true" />} onClick={() => setOpened(false)}>
+              {t("Close")}
+            </Button>
+          </Group>
         </Stack>
       </Modal>
     </>

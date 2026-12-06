@@ -37,6 +37,7 @@ export function useRetainedUpload(
   ownerId: string | null,
   onSaved: () => void,
   onCompleted: () => void,
+  canTransfer: boolean,
 ) {
   const [view, setView] = useState<RetainedUploadView>({ ownerId: "", phase: "checking" });
   const runtime = useRef<Runtime | null>(null);
@@ -87,6 +88,10 @@ export function useRetainedUpload(
     };
     const launch = (record: RetainedUpload) => {
       if (!alive || lifetime.signal.aborted || active) return;
+      if (!canTransfer) {
+        publish({ phase: "paused", record, storageMayBeEvicted });
+        return;
+      }
       const controller = new AbortController();
       const abort = () => controller.abort();
       lifetime.signal.addEventListener("abort", abort, { once: true });
@@ -125,7 +130,7 @@ export function useRetainedUpload(
     runtime.current = {
       abort: () => { lifetime.abort(); active?.controller.abort(); },
       start: (file) => {
-        if (acting || active) return;
+        if (!canTransfer || acting || active) return;
         acting = true;
         publish({ phase: "saving" });
         void saveRetainedUpload({ ownerId, file, clientUploadId: crypto.randomUUID(), selectedAt: Date.now() })
@@ -167,7 +172,7 @@ export function useRetainedUpload(
           .finally(() => { acting = false; });
       },
       resume: () => {
-        if (acting || active) return;
+        if (!canTransfer || acting || active) return;
         acting = true;
         void loadRetainedUpload(ownerId).then(async (record) => {
           const resumed = await updateRetainedUpload(ownerId, record.clientUploadId, { paused: false });
@@ -215,7 +220,7 @@ export function useRetainedUpload(
       active?.controller.abort();
       runtime.current = null;
     };
-  }, [token, ownerId]);
+  }, [token, ownerId, canTransfer]);
 
   const current: RetainedUploadView = ownerId && view.ownerId === ownerId
     ? view : { ownerId: ownerId ?? "", phase: "checking" };

@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { AuthenticationService } from "./authentication.service";
@@ -19,7 +20,7 @@ export class JwtAuthGuard implements CanActivate {
       request.user = await this.authentication.verifySession(token);
       return true;
     } catch (error) {
-      if (error instanceof OidcFullNameTooLongException) throw error;
+      if (error instanceof OidcFullNameTooLongException || error instanceof ServiceUnavailableException) throw error;
       throw new UnauthorizedException("Session is invalid or expired.");
     }
   }

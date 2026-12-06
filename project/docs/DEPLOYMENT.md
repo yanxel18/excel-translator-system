@@ -1,5 +1,29 @@
 # Production deployment
 
+## Native development and future subpath hosting
+
+This checkout's development command is `npm run dev`, not Compose. It runs a
+native PostgreSQL cluster, API watch mode, Vite, and ibisOffice. Run
+`npm run docs:dev` separately. See the root README for local runtime paths,
+initialization, protected backups, and migration from the retained Docker volume.
+The Compose instructions below describe an optional deployment, not a command
+to run alongside the native stack.
+
+The browser-facing subpaths are `/excel-convert/` (app), `/api/` (API),
+`/preview/` (ibisOffice), and `/excel-convert-docs/` (documentation).
+Vite rewrites `/api` to the API's `BASE_PATH`, default `/excel-convert`,
+and forwards preview/docs without stripping their prefixes. The native API
+health endpoint is `http://127.0.0.1:3000/excel-convert`. The docs return link
+uses `/excel-convert/` on the same origin; `EXCEL_TRANSLATOR_APP_URL` overrides
+it when serving docs separately.
+
+For future hosting, preserve these path transformations, upload streaming,
+Authorization headers, and Content-Disposition. Serve static app/docs assets
+under their build-time prefixes and allow SPA history fallback for the app,
+not for missing API or documentation assets. Bind upstreams privately and use
+the authenticated tailnet entry point. No Traefik configuration, public route,
+or production deployment is created here.
+
 ## Requirements
 
 - Docker Engine with the Compose plugin.
@@ -9,12 +33,13 @@
 ## Start the services
 
 1. Copy the repository root `.env.example` to `.env`.
-2. Set unique, long values for `POSTGRES_PASSWORD`, `AUTH_PASSWORD`, and `JWT_SECRET`. Use a URL-safe value for `POSTGRES_PASSWORD` because Compose inserts it into both the PostgreSQL setting and the connection URL; `openssl rand -hex 32` produces a suitable database password.
-3. Set `WEB_ORIGIN` and `VITE_API_URL` to the public origins used by the browser. `WEB_ORIGIN` is the exact frontend origin; `VITE_API_URL` includes the API base path.
+2. Set unique, long values for `POSTGRES_PASSWORD`, `JWT_SECRET`, and `SMTP_ENCRYPTION_KEY`. Use a URL-safe value for `POSTGRES_PASSWORD` because Compose inserts it into both the PostgreSQL setting and the connection URL; `openssl rand -hex 32` produces a suitable database password. Create the first account through the setup screen rather than configuring an account password in environment variables.
+3. Set `WEB_ORIGIN` and `VITE_API_URL` to the origins used by the browser. `WEB_ORIGIN` may contain comma-separated allowed frontend origins; `VITE_API_URL` includes the API base path. Set `PASSWORD_RESET_ORIGIN` to one browser-reachable origin for email links when the first `WEB_ORIGIN` is not the intended address. It must be a single origin without a path; the API adds `BASE_PATH`. Use HTTPS for non-loopback hosts; HTTP is allowed only for `localhost`, `127.0.0.1`, and `[::1]`. An invalid origin prevents reset email delivery and is logged by the API without revealing account eligibility to the requester.
+   Set `VITE_SYSTEM_TITLE` consistently for the API and web application so password-reset emails and the interface use the same title. The supplied Compose configuration passes the root value to both.
 4. Set `OLLAMA_URL` to the address reachable from the API container. When Ollama runs on the Docker host, the default `host.docker.internal` address is configured.
 5. Start the services with `docker compose up --build -d`.
 
-The frontend is served at `/excel-convert/`, the API health endpoint is `/excel-convert`, and the GraphQL endpoint is `/excel-convert/graphql`. PostgreSQL migrations are applied by the API container before it starts. PostgreSQL data and uploaded workbooks persist in named Docker volumes. With the default `AUTH_BOOTSTRAP_ENABLED=true`, the API creates the configured local account at its first successful username login if that account does not exist yet; it never overwrites an existing account.
+The frontend is served at `/excel-convert/`, the API health endpoint is `/excel-convert`, and the GraphQL endpoint is `/excel-convert/graphql`. PostgreSQL migrations are applied by the API container before it starts. PostgreSQL data and uploaded workbooks persist in named Docker volumes. An empty database requires the one-time setup flow described below; login does not create an account.
 
 The frontend base path and API base path are configured separately using `VITE_BASE_PATH` and `BASE_PATH`; keep both set to `/excel-convert` for the supplied nginx configuration and health check. If the service is exposed through a TLS reverse proxy, forward the `/excel-convert` path and set `WEB_ORIGIN` and `VITE_API_URL` to the public HTTPS addresses.
 
@@ -26,6 +51,15 @@ The API container applies pending Prisma migrations before serving requests. Bac
 
 If a migration fails, keep the database and logs intact, confirm the migration status with the database operator, and use a reviewed forward migration or restore the paired volume backup if recovery requires rollback. Do not use `prisma migrate dev` or `migrate reset` against production, delete application data, or edit `_prisma_migrations` to make a failed deployment appear successful. After recovery, redeploy the reviewed image and verify API readiness, the system-info response, and an authenticated workbook workflow before returning traffic.
 
+Session revocations are stored in the database. Restoring an older backup can
+remove later revocations and make still-valid signed-out tokens usable again.
+Before returning traffic, rotate the application JWT signing secret and revoke
+affected identity-provider sessions at the provider. This signs out application
+sessions. If SMTP credential encryption used the old `JWT_SECRET` as its
+fallback key, preserve that old value as `SMTP_ENCRYPTION_KEY` before rotating
+the JWT secret, or re-enter the SMTP password after rotation. Store both
+secrets securely; never put them in the backup notes.
+
 ## Translation concurrency and recovery
 
 Set `MAX_CONCURRENT_TRANSLATIONS` to an integer from `1` to `5` (default `5`). It is validated at API startup. Starts and retries share one global limit across owners; when at capacity, the API returns HTTP `409` rather than queueing work. Change the setting in the deployment environment and restart the API to apply it.
@@ -36,7 +70,7 @@ After startup has acquired the singleton lock, persisted `PROCESSING` jobs are m
 
 ## Keycloak OIDC
 
-Set `ADMIN_USERNAMES` to a comma-separated list of administrator login names. These names are checked by the API for both protected setting endpoints and the admin-only section in Profile. An administrator can configure Keycloak there; the settings are stored in PostgreSQL and take effect for new sign-ins. The public login page receives only the enablement, server URL, realm, and client ID. `KEYCLOAK_*` environment values provide the initial/default config when no admin settings have been saved.
+Assign administrator roles in the application. For legacy accounts with no saved access level, `ADMIN_USERNAMES` may contain a comma-separated list of administrator usernames; a saved role takes precedence. The API also uses the configured names when protecting recoverable sign-in paths. An account with the system-settings capability can configure Keycloak in System Settings; the settings are stored in PostgreSQL and take effect for new sign-ins. The public login page receives only the enablement, server URL, realm, and client ID. `KEYCLOAK_*` environment values provide the initial/default config when no settings have been saved.
 
 The browser client must be a public Keycloak client with Standard Flow enabled, PKCE using S256, the app URL in its valid redirect URIs, and the app origin in Web Origins. The Keycloak token is verified by the API and exchanged for an application JWT; the browser adapter keeps Keycloak tokens in memory. Existing local accounts are not automatically merged with Keycloak identities. Authentication mode is stored in PostgreSQL: LOCAL disables provider sign-in, OIDC uses Keycloak, and HYBRID keeps both methods available. Remote Keycloak and issuer URLs must use HTTPS; HTTP is accepted only for loopback development.
 
@@ -49,7 +83,7 @@ ON CONFLICT ("id") DO UPDATE
 SET "mode" = 'LOCAL', "enabled" = false, "updatedAt" = CURRENT_TIMESTAMP;
 ```
 
-Local sign-in also requires `LOCAL_AUTH_ENABLED=true` and an enabled local-password account whose username appears in `ADMIN_USERNAMES`. If either prerequisite is absent, restore a usable local administrator through the approved operator process before switching modes; never put passwords in SQL or logs. Once access is restored, correct the provider configuration and select the intended mode through the administrator settings API.
+Local sign-in also requires `LOCAL_AUTH_ENABLED=true` and an enabled local-password account with an administrator role, or a legacy account without a saved role whose username appears in `ADMIN_USERNAMES`. If either prerequisite is absent, restore a usable local administrator through the approved operator process before switching modes; never put passwords in SQL or logs. Once access is restored, correct the provider configuration and select the intended mode through the administrator settings API.
 
 ## Workbook upload ingress
 
@@ -100,6 +134,35 @@ The container retains the upstream `license.md` and notice assets. ibisOffice is
 
 - Back up the `postgres-data` and `api-data` volumes together. The database references workbook paths under `DATA_DIR`.
 - To update the application, pull the reviewed source revision and run `docker compose up --build -d`.
+- API and web build contexts exclude local environment files. The API runtime image also excludes its test directory; run API tests from the source checkout.
 - Inspect startup and migration output with `docker compose logs -f translator-api`.
 - The API container health check reports readiness at `/excel-convert`; the frontend serves the same application beneath `/excel-convert/`.
 - Do not use the example passwords or JWT secret in a deployed environment. Disable local authentication when the configured OIDC provider is ready and set its issuer, client ID, and required group.
+
+## First installation and account access
+
+A new empty database runs migrations automatically when `translator-api` starts. The API generates a one-time installer secret and writes it to `/tmp/translator-initial-secret` inside the API container with owner-only permissions. It atomically replaces an existing secret path without following links. Retrieve it from the Docker host with `docker compose exec translator-api cat /tmp/translator-initial-secret`, then enter it in the web setup screen to create the first Base and administrator. Completing setup consumes the secret. Restarting the API before setup rotates it. Existing databases containing users skip the first-install screen.
+
+The upgrade migration promotes the earliest existing account to administrator and assigns general access to other accounts. New accounts default to general access. Administrators assign roles from the user detail screen. The API permits moderators to change vocabulary only within their Base and excludes administrator-owned groups from their view; general users have read-only vocabulary access.
+
+Administrators can configure SMTP host, port, transport security, sender details, and localized reset templates under **System Settings → Email settings**. Reset links expire after 30 minutes and are usable once. In OIDC-only mode, password change and recovery direct users to their administrator; Hybrid mode only resets users who have a local password. Set a stable `SMTP_ENCRYPTION_KEY` in the API environment to encrypt the stored SMTP password independently of JWT key rotation. If omitted, the API uses `JWT_SECRET`, which must then remain stable while SMTP credentials are stored.
+
+Administrators configure the role permission matrix and cross-Base vocabulary
+sharing in Access levels. The API preserves owner/Base boundaries and required
+administrator recovery capabilities. The panel's labels, descriptions, controls,
+and known status/errors follow English, Japanese, or Chinese.
+
+## Docusaurus subpath hosting
+
+The documentation build uses `/excel-convert-docs/` as its canonical base URL.
+Route that prefix to the Docusaurus static server without stripping the prefix;
+the generated HTML, scripts, styles, localized routes, and Mermaid assets all
+include it. The former `/excel-converter-docs/` prefix is a compatibility
+rewrite to the canonical path in development. No placeholder Traefik upstream
+is supplied. Keep the documentation upstream private and expose it through the
+same authenticated/private entry point as the application.
+
+For local development, `vite.config.ts` proxies `/excel-convert-docs/` to the
+native Docusaurus service and rewrites requests under the compatibility prefix
+to the canonical prefix. The app menu links directly to the English or Japanese
+guide under `/excel-convert-docs/`.

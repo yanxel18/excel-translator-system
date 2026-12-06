@@ -1,3 +1,61 @@
+.usage-stat-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(145deg, light-dark(#fff, var(--mantine-color-dark-7)), light-dark(#f5f9ff, var(--mantine-color-dark-6)));
+}
+
+.usage-stat-inputCharacters { --usage-card-color: var(--mantine-color-blue-6); --usage-card-end: var(--mantine-color-cyan-6); }
+.usage-stat-outputCharacters { --usage-card-color: var(--mantine-color-teal-6); --usage-card-end: var(--mantine-color-green-6); }
+.usage-stat-inputTokensEstimate { --usage-card-color: var(--mantine-color-orange-7); --usage-card-end: var(--mantine-color-yellow-6); }
+.usage-stat-outputTokensEstimate { --usage-card-color: var(--mantine-color-grape-6); --usage-card-end: var(--mantine-color-violet-6); }
+
+.usage-card-sparkline {
+  position: absolute;
+  z-index: 0;
+  right: -0.5rem;
+  bottom: -0.25rem;
+  width: 78%;
+  height: 72%;
+  overflow: visible;
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.usage-card-area { opacity: 0.48; }
+.usage-card-line {
+  fill: none;
+  stroke: var(--usage-card-color);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: usage-sparkline-reveal 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.usage-stat-label,
+.usage-stat-value {
+  position: relative;
+  z-index: 1;
+}
+
+.usage-stat-value {
+  width: fit-content;
+  color: light-dark(#1d2732, #e8edf3);
+}
+
+@keyframes usage-sparkline-reveal {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-card-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
 .translation-usage-legend {
   display: flex;
   flex-wrap: wrap;

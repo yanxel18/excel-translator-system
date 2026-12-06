@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import ApiService from "../../api";
 
-export function useUnreadNotificationCount(token: string): number {
+export function useUnreadNotificationCount(token: string, enabled = true): number {
   const [unread, setUnread] = useState({ token: "", count: 0 });
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !enabled) {
+      setUnread({ token, count: 0 });
+      return;
+    }
     let active = true;
     let latestRequest = 0;
     const refresh = () => {
@@ -28,7 +31,7 @@ export function useUnreadNotificationCount(token: string): number {
       window.clearInterval(timer);
       window.removeEventListener("notifications-updated", refresh);
     };
-  }, [token]);
+  }, [token, enabled]);
 
   return unread.token === token ? unread.count : 0;
 }

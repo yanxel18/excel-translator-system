@@ -41,6 +41,7 @@ export function LoadingJobs() {
 export interface JobListProps {
   jobs: Job[];
   busy: boolean;
+  canCreateJobs: boolean;
   onStart: (job: Job) => void;
   onRetry: (id: string) => void;
   onCancel: (id: string) => void;
@@ -122,6 +123,7 @@ function FileActions({
 export default function JobList({
   jobs,
   busy,
+  canCreateJobs,
   onStart,
   onRetry,
   onCancel,
@@ -254,7 +256,7 @@ export default function JobList({
               )}
             </Box>
             <Box className="job-action">
-              {job.status === "PENDING" && (
+              {job.status === "PENDING" && canCreateJobs && (
                 <>
                   <Button
                     size="xs"
@@ -278,7 +280,7 @@ export default function JobList({
                   {t("Cancel")}
                 </Button>
               )}
-              {job.status === "FAILED" && (
+              {job.status === "FAILED" && canCreateJobs && (
                 <Button
                   size="xs"
                   loading={busy}

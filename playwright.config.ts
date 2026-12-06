@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
+process.env.API_BASE_URL ??= "http://localhost:5173/api";
+
 export default defineConfig({
-  testDir: "./tests",
+  testDir: "./tests/e2e",
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you have test failures */

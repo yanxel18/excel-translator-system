@@ -20,6 +20,7 @@ import { hashPassword, verifyPassword } from "../authentication/passwords";
 import { resolveKeycloakSettings } from "../authentication/keycloak-verifier.service";
 import { PrismaService } from "../persistence/prisma.service";
 import { baseAcronym } from "../base-management/base-validation";
+import { configuredAdminNames, effectiveAccessLevel, isConfiguredAdminName } from "../access-control/access-level";
 
 type VersionedUserSource = {
   id: string;
@@ -27,10 +28,12 @@ type VersionedUserSource = {
   fullName?: string | null;
   email: string | null;
   enabled: boolean;
+  accessLevel?: "ADMINISTRATOR" | "MODERATOR" | "GENERAL" | null;
   base: { code: string } | null;
 };
 
 const userSelect = {
+  accessLevel: true,
   id: true,
   gid: true,
   username: true,
@@ -47,13 +50,6 @@ const userDetailSelect = {
   identities: { select: { provider: true, providerUsername: true } },
 };
 const sortFields = ["gid", "username", "fullName", "email", "base", "enabled"] as const;
-const configuredAdminNames = () =>
-  (process.env.ADMIN_USERNAMES || "")
-    .split(",")
-    .map((name) => name.trim().toLowerCase())
-    .filter(Boolean);
-const isConfiguredAdminName = (username: string, names: string[]) =>
-  names.includes(username.toLowerCase());
 
 @Injectable()
 export class AdminUsersService {
@@ -67,7 +63,7 @@ export class AdminUsersService {
     const input = strictObject(value, ["username", "fullName", "email", "baseAcronym", "password"]);
     const { baseAcronym: acronym, ...fields } = input;
     this.requiredFullName(input.fullName);
-    return this.toV2(await this.createAccount(fields, actorId, baseAcronym(acronym)));
+    return this.toV2(await this.createAccount(fields, actorId, baseAcronym(acronym)) as any);
   }
 
   async getV2(id: unknown) {
@@ -75,14 +71,14 @@ export class AdminUsersService {
   }
 
   async updateV2(id: unknown, value: unknown, actorId: string) {
-    const input = strictObject(value, ["username", "fullName", "email", "baseAcronym", "enabled"]);
+    const input = strictObject(value, ["username", "fullName", "email", "baseAcronym", "enabled", "accessLevel"]);
     if (!Object.keys(input).length)
       throw new BadRequestException("At least one user field is required.");
     if ("fullName" in input) this.requiredFullName(input.fullName);
     const { baseAcronym: acronym, ...fields } = input;
     const code = "baseAcronym" in input && acronym !== null ? baseAcronym(acronym) : undefined;
     if ("baseAcronym" in input) fields.baseId = null;
-    return this.toV2(await this.updateAccount(id, fields, actorId, code));
+    return this.toV2(await this.updateAccount(id, fields, actorId, code) as any);
   }
 
   private requiredFullName(value: unknown): string {
@@ -99,6 +95,7 @@ export class AdminUsersService {
       email: user.email,
       baseAcronym: user.base?.code ?? null,
       enabled: user.enabled,
+      accessLevel: effectiveAccessLevel(user.accessLevel, user.username),
     };
   }
 
@@ -265,6 +262,7 @@ export class AdminUsersService {
       "email",
       "baseId",
       "enabled",
+      "accessLevel",
     ]);
     if (!Object.keys(input).length)
       throw new BadRequestException("At least one user field is required.");
@@ -299,6 +297,9 @@ export class AdminUsersService {
         throw new BadRequestException("Enabled must be true or false.");
       data.enabled = input.enabled;
     }
+    if ("accessLevel" in input) {
+      data.accessLevel = choice(input.accessLevel, ["ADMINISTRATOR", "MODERATOR", "GENERAL"] as const, "Access level");
+    }
 
     try {
       return await this.prisma.$transaction(
@@ -309,13 +310,30 @@ export class AdminUsersService {
             select: userDetailSelect,
           });
           if (!current) throw new NotFoundException("User not found.");
+          const configuredAdmins = configuredAdminNames();
+          const removingAdministrator = effectiveAccessLevel(current.accessLevel, current.username) === "ADMINISTRATOR" &&
+            (data.enabled === false || (data.accessLevel !== undefined && data.accessLevel !== "ADMINISTRATOR"));
+          if (current.enabled && removingAdministrator) {
+            const otherAdministrators = await client.user.count({
+              where: { id: { not: userId }, enabled: true, accessLevel: "ADMINISTRATOR" },
+            });
+            if (!otherAdministrators) {
+              const legacyUsers = configuredAdmins.length
+                ? await client.user.findMany({
+                    where: { id: { not: userId }, enabled: true, accessLevel: null },
+                    select: { username: true },
+                  })
+                : [];
+              if (!legacyUsers.some((user) => isConfiguredAdminName(user.username, configuredAdmins)))
+                throw new BadRequestException("Cannot disable or demote the last administrator.");
+            }
+          }
           if (baseCode !== undefined) {
             const base = await client.base.findUnique({ where: { code: baseCode }, select: { id: true } });
             if (!base) throw new BadRequestException("Choose an existing Base.");
             data.baseId = base.id;
           }
 
-          const configuredAdmins = configuredAdminNames();
           if (
             updatedUsername !== undefined &&
             isConfiguredAdminName(current.username, configuredAdmins) !==

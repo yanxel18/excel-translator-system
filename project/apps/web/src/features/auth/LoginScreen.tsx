@@ -17,6 +17,7 @@ import { Languages } from "lucide-react";
 import type { AuthenticationMode } from "../../api/types";
 import { LOCALE_OPTIONS } from "../shared/locale";
 import { useLocale } from "../shared/LocaleProvider";
+import { AuthenticationApi } from "../../api/authentication";
 
 export default function LoginScreen({
   onLogin,
@@ -28,6 +29,7 @@ export default function LoginScreen({
   oidcBusy = false,
   oidcError = "",
   sessionExpired = false,
+  logoutFailed = false,
 }: {
   onLogin: (username: string, password: string) => Promise<void>;
   mode: AuthenticationMode | null;
@@ -38,12 +40,26 @@ export default function LoginScreen({
   oidcBusy?: boolean;
   oidcError?: string;
   sessionExpired?: boolean;
+  logoutFailed?: boolean;
 }) {
   const { locale, setLocale, t } = useLocale();
-  const [username, setUsername] = useState("user");
-  const [password, setPassword] = useState("password");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [email, setEmail] = useState("");
+  const [resetNotice, setResetNotice] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const requestReset = async () => {
+    setResetBusy(true); setError(""); setResetNotice("");
+    try {
+      await AuthenticationApi.requestPasswordReset(email, locale);
+      setResetNotice(t("If an eligible account matches that email, a reset link will be sent."));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("Could not request a password reset."));
+    } finally { setResetBusy(false); }
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!mode || mode === "OIDC" || configLoading || busy || oidcBusy) return;
@@ -103,8 +119,18 @@ export default function LoginScreen({
               {t("Your session has expired. Please sign in again.")}
             </Alert>
           )}
+          {logoutFailed && (
+            <Alert color="red" role="alert">
+              {t("Your browser signed out, but the server could not revoke this session. Contact an administrator.")}
+            </Alert>
+          )}
           {mode && mode !== "OIDC" && (
             <>
+              {forgot ? <>
+                <TextInput type="email" label={t("Email")} value={email} onChange={(event) => setEmail(event.currentTarget.value)} autoComplete="email" required />
+                {resetNotice && <Alert color="teal" role="status">{resetNotice}</Alert>}
+                <Group grow><Button type="button" loading={resetBusy} onClick={() => void requestReset()}>{t("Send reset link")}</Button><Button type="button" variant="default" onClick={() => { setForgot(false); setError(""); }}>{t("Back to sign in")}</Button></Group>
+              </> : <>
               <TextInput
                 label={t("Username")}
                 value={username}
@@ -133,6 +159,8 @@ export default function LoginScreen({
               >
                 {t("Sign in")}
               </Button>
+              <Button type="button" variant="subtle" onClick={() => { setForgot(true); setError(""); }}>{t("Forgot password?")}</Button>
+              </>}
             </>
           )}
           {oidcError && (
@@ -150,6 +178,7 @@ export default function LoginScreen({
               </Button>
             </>
           )}
+          {mode === "OIDC" && <Text size="sm">{t("Contact your administrator for password assistance.")}</Text>}
           {onKeycloakLogin && (
             <>
               {mode === "HYBRID" && (
@@ -167,11 +196,7 @@ export default function LoginScreen({
               </Button>
             </>
           )}
-          {mode && mode !== "OIDC" && (
-            <Text c="dimmed" size="xs" ta="center">
-              {t("Local development account: user / password")}
-            </Text>
-          )}
+
         </Stack>
       </Paper>
     </Center>

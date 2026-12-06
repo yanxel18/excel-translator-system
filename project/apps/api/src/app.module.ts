@@ -13,6 +13,7 @@ import { AdminUsersModule } from "./modules/admin-users/admin-users.module";
 import { BaseModule } from "./modules/base-management/base.module";
 import { SystemInfoModule } from "./modules/system-info/system-info.module";
 import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
+import { AccessControlModule } from "./modules/access-control/access-control.module";
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { MaintenanceModule } from "./modules/maintenance/maintenance.module";
     BaseModule,
     SystemInfoModule,
     MaintenanceModule,
+    AccessControlModule,
     ProgressTrackingModule,
     VocabularyModule,
     GraphQLSchemaBuilderModule,

@@ -1,0 +1,1 @@
+INSERT INTO "ChangelogEntry" ("id", "title", "details", "publishedAt") VALUES ('changelog-20261205-smtp-error-messages', 'Explain email test failures', 'Email settings now show a clear message when SMTP authentication or connection fails, without displaying sensitive server details.', '2026-12-05T11:37:29.000Z') ON CONFLICT ("id") DO NOTHING;

@@ -6,16 +6,17 @@
   "scripts": {
     "prebuild": "npm run prisma:generate",
     "build": "tsc",
-    "test:task4": "npm run build && node --test test/task4.test.cjs",
-    "test:task5": "npm run build && node --test test/task5.test.cjs",
-    "test:task6": "npx tsc --incremental false && node --test test/task6.test.cjs && node generate-schema.cjs",
-    "test:task8": "npx tsc --incremental false && node --test test/task8.test.cjs",
-    "test:maintenance": "npm run build && node --test test/maintenance.test.cjs",
-    "test:translation-concurrency": "node --test test/translation-concurrency.test.cjs",
-    "test:translation-concurrency:postgres": "npm run build && node --test test/translation-concurrency.postgres.test.cjs",
-    "test:notifications": "npx tsc --incremental false && node --test test/notifications.test.cjs",
-    "test:application-settings": "npm run build && node --test test/application-settings.test.cjs",
-    "test:base-primary-key-v6": "npm run prisma:generate && tsc --incremental false && node --test test/base-primary-key-v6.postgres.test.cjs",
+    "test:task4": "npm run build && node --test test/modules/translation/task4.test.cjs",
+    "test:task5": "npm run build && node --test test/modules/text-extraction/task5.test.cjs",
+    "test:task6": "npx tsc --incremental false && node --test test/modules/job-management/task6.test.cjs && node generate-schema.cjs",
+    "test:task8": "npx tsc --incremental false && node --test test/modules/integration/task8.test.cjs",
+    "test:maintenance": "npm run build && node --test test/modules/maintenance/maintenance.test.cjs",
+    "test:translation-concurrency": "node --test test/modules/translation/translation-concurrency.test.cjs",
+    "test:translation-concurrency:postgres": "npm run build && node --test test/modules/translation/translation-concurrency.postgres.test.cjs",
+    "test:notifications": "npx tsc --incremental false && node --test test/modules/notifications/notifications.test.cjs",
+    "test:application-settings": "npm run build && node --test test/modules/application-settings/application-settings.test.cjs",
+    "test:base-primary-key-v6": "npm run prisma:generate && tsc --incremental false && node --test test/modules/base-management/base-primary-key-v6.postgres.test.cjs",
+    "test:all": "npm run build && node --test \"test/modules/**/*.test.cjs\"",
     "schema:generate": "npx tsc --incremental false && node generate-schema.cjs",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
@@ -23,7 +24,8 @@
     "db:deploy": "prisma migrate deploy",
     "start": "node dist/main.js",
     "dev": "nest start --watch",
-    "smoke": "node verify-flow.cjs"
+    "smoke": "node verify-flow.cjs",
+    "test:email-settings": "npm run build && node --test test/modules/authentication/email-settings-recovery.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.22",
@@ -42,11 +44,12 @@
     "jszip": "^3.10.2",
     "jwks-rsa": "^4.1.0",
     "multer": "^2.5.0",
+    "nodemailer": "^10.6.3",
     "passport-local": "^1.0.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.1.14",
     "rxjs": "^7.8.2",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.4.9",
