@@ -7,7 +7,7 @@ description: Configure a new Excel Translator instance and create its first admi
 
 ## Before starting
 
-Prepare Node.js 22 or newer, npm, PostgreSQL, and a reachable Ollama service with the configured model available. Copy `project/apps/api/.env.example` to `project/apps/api/.env`; configure the native database URL and a strong JWT secret. Configure the browser environment in `project/apps/web/.env`. The root `.env` is for optional Compose deployment. Keep secrets out of source control.
+Prepare Node.js 22 or newer, npm, PostgreSQL, and a reachable Ollama or OpenAI-compatible model service. Copy `project/apps/api/.env.example` to `project/apps/api/.env`; configure the native database URL and a strong JWT secret. For the Basalt settings, see [Local development and deployment](reference/development-and-deployment). Configure the browser environment in `project/apps/web/.env`. The root `.env` is for optional Compose deployment. Keep secrets out of source control.
 
 Run `npm run dev` from the repository root after initializing the native PostgreSQL cluster and installing the pinned ibisOffice Web assets under `.local`. It starts PostgreSQL, Nest API watch mode, Vite, and ibisOffice without Docker. The root README documents installation, database migration, and the required environment settings. Run `npm run docs:dev` in a second terminal for both documentation locales.
 
@@ -32,7 +32,7 @@ Existing databases skip first-install creation. After login, administrators can 
     <img src="/excel-convert-docs/img/user-guide-sign-in.png" alt="Annotated sign-in screen. Numbers mark the language selector, username and password fields, Sign in button, and Forgot password link." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-sign-in-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: language; 2: username; 3: password; 4: sign in; 5: password recovery.</figcaption>
+  <figcaption>English interface with example account details. Select the image to view it at full size. 1: language; 2: username; 3: password; 4: sign in; 5: password recovery.</figcaption>
 </figure>
 
 - **Local:** the application verifies the local username and password.
@@ -40,6 +40,14 @@ Existing databases skip first-install creation. After login, administrators can 
 - **Hybrid:** users authenticate using the enabled local or OIDC route. Password recovery is available only to accounts using a local password.
 
 For password recovery and SMTP prerequisites, see [System settings](user-guide/system-settings).
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-password-recovery.png">
+    <img src="/excel-convert-docs/img/user-guide-password-recovery.png" alt="Password recovery screen with numbered email field, send button and return button." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-password-recovery-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: enter the account email; 2: request a reset link; 3: return to sign-in. The same confirmation is displayed whether or not an eligible account exists.</figcaption>
+</figure>
 
 ```mermaid
 flowchart TD

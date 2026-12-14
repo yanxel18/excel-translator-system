@@ -5,60 +5,76 @@ description: Search, preview, download, and delete your translated workbook jobs
 
 # Translation history
 
-Translation History lists jobs owned by the signed-in account. The API scopes history, preview, download, and deletion to the owner, including for administrators. A role change does not expose another user's workbooks.
+**Translation history** lists the signed-in user's jobs, from pending uploads through finished translations. Use it to compare a source BOM with its translated version, retrieve a work instruction, or remove an obsolete quality-check workbook. History, preview, download, and deletion remain limited to the job owner, including for administrators.
 
 ## Find a job
 
 1. Open **Translation history** from the left navigation.
-2. Enter part of a workbook name in **Search by Excel filename**. Results update after a short pause. Select **Clear search** to remove the query.
+2. Enter part of a workbook name in **Search by Excel filename**. Results update shortly after you stop typing; **Clear search** removes the query.
 3. Select a sortable column heading to switch sort direction. Available headings include file name, file size, status, source language, target language, and creation date.
-4. Use the page numbers to move through results. **Rows per page** offers 10, 20, 30, 40, or 50 rows. Search and page state are reflected in the URL, so browser navigation can restore the query state.
+4. Read **Results** for the total, use page numbers when there is more than one page, and set **Rows per page** to 10, 20, 30, 40, or 50. Search, sort, and page choices are reflected in the URL, so browser navigation can restore them.
 
-If there are no rows, the page distinguishes an empty history from a search with no matches. Clear the search before assuming a job is missing.
+The table shows file size, status, language pair, creation time, **Input** and **Output** character counts, and estimated tokens. Input measurements appear after extraction; output measurements appear after completion. Select **Read more about tokens** to open the explanation dialog; its **Close** button returns to the table. These values describe selected workbook text, not model billing, and older jobs may have no recorded usage. An empty history and a search with no matches show different messages; clear the search before assuming the job is missing.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history.png">
-    <img src="/excel-convert-docs/img/user-guide-history.png" alt="Annotated Translation history table. Numbers identify filename search, workbook rows and status, and page-size control." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history.png" alt="Translation history with numbered filename search, filename sorting and page-size controls." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-history-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic documentation records. Select the image to view it at full size. 1: filename search; 2: job rows and status; 3: rows per page.</figcaption>
+  <figcaption>1: filename search; 2: sort by filename; 3: rows per page.</figcaption>
 </figure>
 
 ## Preview a workbook
 
-- Select the file name or **Preview source** to open the original workbook in the preview dialog.
+- Select the file name or **Preview source** to open the original workbook, even when translation has not finished.
 - For a completed job, select **Preview translation** to open the translated workbook.
-- Use the **Preview version** selector in the dialog title to switch between **Original** and **Translated**.
+- Use **Preview version** in the dialog title to switch between **Original** and **Translated**. The selector may still show Translated for an unfinished job, but that version cannot load until completion.
 - Select **Maximize preview** to use the full viewport; select **Restore preview size** to return to the dialog.
-- Close the dialog to return to the same history context.
+- Close the dialog to return to the same history context. In the workspace, **View** opens the completed translation directly; its preview does not have the history dialog's version selector.
 
-The preview depends on the optional ibisOffice service and browser support. A failed preview does not change the stored workbook or job status.
+Preview requires the optional ibisOffice service, a supported browser with WebGPU, and a secure connection. A large workbook can exceed the preview limit even when its download is available. If preview fails, download the file and review it in a spreadsheet application; preview errors do not change the stored workbook or job status.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history-preview.png">
+    <img src="/excel-convert-docs/img/user-guide-history-preview.png" alt="Workbook preview dialog with numbered version selector and maximize control." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history-preview-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: preview version; 2: maximize preview. Workbook contents are obscured.</figcaption>
+</figure>
 
 ## Download or delete
 
-- **Download original** retrieves the source workbook and retains its timestamped server filename. **Download** retrieves the translated workbook for completed jobs using a shorter name: `H12312-translated.xlsx` in the English UI, or `H12312-翻訳済み.xlsx` in the Japanese UI. The Chinese UI uses `-translated`. The same naming applies in Workspace; translated downloads omit the timestamp and job ID. Repeated downloads may be numbered by your browser. Internal artifact names and upload metadata are unchanged.
-- **Delete** opens a confirmation dialog. Confirm only when you intend to remove the history record and both the original and translated artifacts. Processing jobs cannot be deleted from this row action.
+- **Download original** retrieves the source workbook at any status with its server-provided, timestamped filename. A completed job also has **Download** for the translated file; its name is based on the source stem, such as `H12312-translated.xlsx` in English or `H12312-翻訳済み.xlsx` in Japanese. The same translated name is used from the workspace. Your browser may number repeated downloads.
+- **Delete** opens **Delete workbook?**, displaying the workbook name and warning that its stored files will be removed. Choose **Cancel** to keep it or **Delete** to confirm. The processing row has no Delete action; other statuses can be deleted.
 
-Deletion is not reversible. File paths are retained in a cleanup queue if storage removal fails; paths outside the current storage layout require administrator review. If you need the output later, download it before deleting the job. Cleanup failure and recovery checks are still pending.
+Deletion is not reversible. Download anything you need before confirming. The screenshot below shows the row action, not the confirmation dialog.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history-actions.png">
-    <img src="/excel-convert-docs/img/user-guide-history-actions.png" alt="Annotated Translation history row actions. Numbers identify the Actions column, source preview, original download, and delete controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history-actions.png" alt="Completed job row with five numbered preview, download and delete actions." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-history-actions-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with a synthetic record, horizontally scrolled to show row actions. This image shows the delete control, not the confirmation dialog. 1: Actions; 2: preview; 3: download original; 4: delete.</figcaption>
+  <figcaption>Completed job, horizontally scrolled: 1: preview source; 2: download original; 3: preview translation; 4: download translation; 5: delete.</figcaption>
 </figure>
 
-## Read statuses and usage
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-history-delete.png">
+    <img src="/excel-convert-docs/img/user-guide-history-delete.png" alt="Delete workbook confirmation with numbered Cancel and Delete buttons." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-history-delete-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>Delete confirmation: 1: cancel; 2: delete. Review the workbook name before confirming.</figcaption>
+</figure>
 
-The status column shows the current job state. Only completed jobs offer translated preview and download actions. Character totals and estimated token values describe the selected text; token values are estimates, not the translation model's actual billing or token accounting. Older jobs may not have all measurements.
+## Understand job states
+
+**Pending** means the upload succeeded but translation has not started. **Processing** means translation is running. **Completed** unlocks translated preview and download. **Failed** indicates an error; return to the workspace for its error and **Retry** action. **Cancelled** means a processing job was stopped. The history page provides source preview and download, but no start, retry, or cancel button.
 
 ## Troubleshooting
 
 - **No matching workbooks:** select **Clear search**, verify the signed-in account, and check the source/target language and status columns.
-- **Preview is blank or unavailable:** confirm the preview service is running and supported by the browser. Try the other version selector; the source can be available even if translation did not complete.
+- **Preview is blank or unavailable:** ask the administrator to check the optional service; use a WebGPU-capable browser over a secure connection. Try **Original** if translation is incomplete, or download the workbook instead.
 - **Download is unavailable:** only a completed job offers the translated download. Check the job status and retry after completion.
-- **Delete is unavailable:** processing jobs cannot be deleted from this action. Wait for the job to leave processing, then reopen the row actions.
+- **Delete is unavailable:** processing jobs cannot be deleted from this action. Wait for processing to finish or use **Cancel** in the workspace.
 - **A request error appears:** reload the page after checking API connectivity and session validity. A session expiration requires signing in again.
 - **You cannot find another user's job:** this is expected; even administrators see only their own jobs.
 
@@ -77,4 +93,4 @@ flowchart TD
   I --> J[Delete history and attempt file cleanup]
 ```
 
-The screenshots use synthetic data and show the English interface. The delete confirmation dialog is intentionally not pictured; review its job name and file-removal warning before confirming.
+Screenshots show the English interface with example workbook names; workbook contents are obscured.

@@ -129,3 +129,16 @@ for (const locale of ["en", "ja"]) {
     assert.deepEqual(documentedRows.sort(), expectedRows.sort(), "Direct-dependency inventory differs from the manifests");
   });
 }
+
+for (const locale of ["en", "ja"]) {
+  test(`${locale} architecture sequence messages avoid Mermaid statement separators`, () => {
+    const source = reference(locale, "architecture");
+    const sequence = source.match(/```mermaid\s*\r?\n([\s\S]*?sequenceDiagram[\s\S]*?)```/);
+    assert.ok(sequence, "Architecture reference should contain a sequence diagram");
+    const messages = sequence[1].split(/\r?\n/)
+      .filter((line) => /^\s*\w+.*->>.*:/.test(line));
+    assert.ok(messages.length > 0, "Sequence diagram should contain message lines");
+    for (const message of messages)
+      assert.doesNotMatch(message, /;/, `${locale} sequence message: ${message.trim()}`);
+  });
+}

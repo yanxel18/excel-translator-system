@@ -415,15 +415,21 @@ test("personal workbook activity is selected only for the authenticated owner", 
 test("protected terms are restored exactly after model translation", async (context) => {
   const originalFetch = global.fetch;
   const originalUrl = process.env.OLLAMA_URL;
+  const originalProvider = process.env.TRANSLATION_PROVIDER;
+  process.env.TRANSLATION_PROVIDER = "ollama";
   process.env.OLLAMA_URL = "http://ollama.test";
   context.after(() => {
     global.fetch = originalFetch;
     if (originalUrl === undefined) delete process.env.OLLAMA_URL;
     else process.env.OLLAMA_URL = originalUrl;
+    if (originalProvider === undefined) delete process.env.TRANSLATION_PROVIDER;
+    else process.env.TRANSLATION_PROVIDER = originalProvider;
   });
   let submittedText = "";
-  global.fetch = async (_url, options) => {
+  global.fetch = async (url, options) => {
+    assert.equal(url, "http://ollama.test/api/chat");
     const payload = JSON.parse(options.body);
+    assert.equal(payload.format, "json");
     const input = JSON.parse(payload.messages[1].content);
     submittedText = input.translations[0].text;
     return {
@@ -457,6 +463,171 @@ test("protected terms are restored exactly after model translation", async (cont
   );
   assert.match(submittedText, /XLT_PROTECTED_/);
   assert.equal(result[0].translated, "Translated Tokyo MetropolisでTokyoへ");
+});
+
+test("an empty translation batch does not require a configured model server", async (context) => {
+  const originalProvider = process.env.TRANSLATION_PROVIDER;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  process.env.TRANSLATION_PROVIDER = "openai";
+  delete process.env.OPENAI_MODEL;
+  delete process.env.OPENAI_BASE_URL;
+  context.after(() => {
+    if (originalProvider === undefined) delete process.env.TRANSLATION_PROVIDER;
+    else process.env.TRANSLATION_PROVIDER = originalProvider;
+    if (originalModel === undefined) delete process.env.OPENAI_MODEL;
+    else process.env.OPENAI_MODEL = originalModel;
+    if (originalBaseUrl === undefined) delete process.env.OPENAI_BASE_URL;
+    else process.env.OPENAI_BASE_URL = originalBaseUrl;
+  });
+  assert.deepEqual(await new TranslationService({}).sendTextForTranslation([]), []);
+});
+
+test("OpenAI-compatible models translate with the configured model and optional key", async (context) => {
+  const originalFetch = global.fetch;
+  const originalEnv = Object.fromEntries(
+    ["TRANSLATION_PROVIDER", "OPENAI_BASE_URL", "OPENAI_MODEL", "AI_API_KEY"]
+      .map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, {
+    TRANSLATION_PROVIDER: "openai",
+    OPENAI_BASE_URL: "http://127.0.0.1:8080/v1/",
+    OPENAI_MODEL: "qwen4-35b-a3b-nvfp4",
+    AI_API_KEY: "",
+  });
+  context.after(() => {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  global.fetch = async (url, options) => {
+    assert.equal(url, "http://127.0.0.1:8080/v1/chat/completions");
+    assert.equal(options.headers.Authorization, undefined);
+    const request = JSON.parse(options.body);
+    assert.equal(request.model, "qwen4-35b-a3b-nvfp4");
+    assert.equal(request.stream, false);
+    assert.deepEqual(request.response_format, { type: "json_object" });
+    assert.equal(request.temperature, 0);
+    assert.equal(request.format, undefined);
+    const input = JSON.parse(request.messages[1].content);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify({
+          translations: input.translations.map(({ id, text }) => ({
+            id, translated: `Translated ${text}`,
+          })),
+        }) } }],
+      }),
+    };
+  };
+  const service = new TranslationService({});
+  assert.deepEqual(
+    await service.sendTextForTranslation([{ id: "row-1", value: "Hello" }]),
+    [{ id: "row-1", translated: "Translated Hello" }],
+  );
+
+  process.env.AI_API_KEY = "test-key-not-a-secret";
+  global.fetch = async (_url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer test-key-not-a-secret");
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        choices: [{ message: { content: '{"translations":[{"id":"row-1","translated":"Bonjour"}]}' } }],
+      }),
+    };
+  };
+  assert.deepEqual(
+    await service.sendTextForTranslation([{ id: "row-1", value: "Hello" }]),
+    [{ id: "row-1", translated: "Bonjour" }],
+  );
+});
+
+test("OpenAI-compatible malformed replies fail instead of returning translations", async (context) => {
+  const originalFetch = global.fetch;
+  const originalProvider = process.env.TRANSLATION_PROVIDER;
+  const originalModel = process.env.OPENAI_MODEL;
+  const originalBaseUrl = process.env.OPENAI_BASE_URL;
+  process.env.TRANSLATION_PROVIDER = "openai";
+  process.env.OPENAI_MODEL = "qwen4-35b-a3b-nvfp4";
+  process.env.OPENAI_BASE_URL = "http://127.0.0.1:8080/v1";
+  context.after(() => {
+    global.fetch = originalFetch;
+    if (originalProvider === undefined) delete process.env.TRANSLATION_PROVIDER;
+    else process.env.TRANSLATION_PROVIDER = originalProvider;
+    if (originalModel === undefined) delete process.env.OPENAI_MODEL;
+    else process.env.OPENAI_MODEL = originalModel;
+    if (originalBaseUrl === undefined) delete process.env.OPENAI_BASE_URL;
+    else process.env.OPENAI_BASE_URL = originalBaseUrl;
+  });
+  global.fetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ message: { content: '{"translations":[]}' } }),
+  });
+  const service = new TranslationService({});
+  await assert.rejects(
+    service.sendTextForTranslation([{ id: "row-1", value: "Hello" }]),
+    (error) => error.status === 503 && /OpenAI-compatible/.test(error.message),
+  );
+});
+
+test("OpenAI-compatible HTTP 403 diagnostics mention server host restrictions", async (context) => {
+  const originalFetch = global.fetch;
+  const originalEnv = Object.fromEntries(
+    ["TRANSLATION_PROVIDER", "OPENAI_BASE_URL", "OPENAI_MODEL"]
+      .map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, {
+    TRANSLATION_PROVIDER: "openai",
+    OPENAI_BASE_URL: "http://127.0.0.1:8080/v1",
+    OPENAI_MODEL: "test-model",
+  });
+  context.after(() => {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  global.fetch = async () => ({ ok: false, status: 403, json: async () => ({}) });
+  await assert.rejects(
+    new TranslationService({}).sendTextForTranslation([{ id: "row-1", value: "Hello" }]),
+    (error) => error.status === 503 && /allowed.host/i.test(error.message),
+  );
+});
+
+test("OpenAI-compatible memory guard failures report insufficient RAM without leaking server output", async (context) => {
+  const originalFetch = global.fetch;
+  const originalEnv = Object.fromEntries(
+    ["TRANSLATION_PROVIDER", "OPENAI_BASE_URL", "OPENAI_MODEL"]
+      .map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, {
+    TRANSLATION_PROVIDER: "openai",
+    OPENAI_BASE_URL: "http://127.0.0.1:8080/v1",
+    OPENAI_MODEL: "test-model",
+  });
+  context.after(() => {
+    global.fetch = originalFetch;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  global.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ error: { message: "RAM low (1030 MiB free < 2048 MiB guard)" } }),
+  });
+  await assert.rejects(
+    new TranslationService({}).sendTextForTranslation([{ id: "row-1", value: "Hello" }]),
+    (error) => error.status === 503 && /memory|RAM/i.test(error.message) && !error.message.includes("1030"),
+  );
 });
 
 test("model runtime failures surface actionable diagnostics without exposing server output", async (context) => {

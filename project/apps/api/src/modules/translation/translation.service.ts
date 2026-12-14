@@ -66,12 +66,13 @@ function createVocabularyProtector(
 function restoreVocabulary(
   value: string,
   markers: Map<string, string>,
+  providerName: string,
 ): string {
   let result = value;
   for (const [marker, target] of markers) {
     if (result.split(marker).length - 1 !== 1)
       throw new ServiceUnavailableException(
-        "Ollama did not preserve protected vocabulary markers.",
+        `${providerName} did not preserve protected vocabulary markers.`,
       );
     result = result.replace(marker, target);
   }
@@ -94,6 +95,7 @@ export class TranslationService {
   ): Promise<Translation[]> {
     if (!Array.isArray(textBatch))
       throw new Error("textBatch must be an array.");
+    if (!textBatch.length) return [];
     const maxBatchItems = 32;
     const maxBatchBytes = 64 * 1024;
     const batches: ExtractedText[][] = [];
@@ -122,26 +124,49 @@ export class TranslationService {
     if (current.length) batches.push(current);
     const translations: Translation[] = [];
     const protect = createVocabularyProtector(vocabulary);
+    const provider = process.env.TRANSLATION_PROVIDER || "ollama";
+    if (provider !== "ollama" && provider !== "openai")
+      throw new ServiceUnavailableException(
+        `Unsupported translation provider: ${provider}. Use ollama or openai.`,
+      );
+    const providerName =
+      provider === "ollama" ? "Ollama" : "OpenAI-compatible model server";
+    const model =
+      provider === "ollama"
+        ? process.env.OLLAMA_MODEL || "gemma4:latest"
+        : process.env.OPENAI_MODEL;
+    const baseUrl =
+      provider === "ollama"
+        ? process.env.OLLAMA_URL || "http://localhost:11434"
+        : process.env.OPENAI_BASE_URL;
+    if (!model || !baseUrl)
+      throw new ServiceUnavailableException(
+        "Set OPENAI_MODEL and OPENAI_BASE_URL for the OpenAI-compatible translation provider.",
+      );
+    const endpoint =
+      baseUrl.replace(/\/+$/, "") +
+      (provider === "ollama" ? "/api/chat" : "/chat/completions");
     for (const [batchIndex, batch] of batches.entries()) {
       const protectedItems = batch.map(({ id, value }) => ({
         id,
         ...protect(value),
       }));
-      const model = process.env.OLLAMA_MODEL || "gemma4:latest";
-      const endpoint =
-        (process.env.OLLAMA_URL || "http://localhost:11434").replace(
-          /\/$/,
-          "",
-        ) + "/api/chat";
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (provider === "openai" && process.env.AI_API_KEY)
+        headers.Authorization = `Bearer ${process.env.AI_API_KEY}`;
       let response: Response;
       try {
         response = await fetch(endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             model,
             stream: false,
-            format: "json",
+            ...(provider === "ollama"
+              ? { format: "json" }
+              : { response_format: { type: "json_object" } }),
             messages: [
               {
                 role: "system",
@@ -157,7 +182,9 @@ export class TranslationService {
                 }),
               },
             ],
-            options: { temperature: 0 },
+            ...(provider === "ollama"
+              ? { options: { temperature: 0 } }
+              : { temperature: 0 }),
           }),
           signal: signal
             ? AbortSignal.any([signal, AbortSignal.timeout(180000)])
@@ -167,10 +194,12 @@ export class TranslationService {
         if (signal?.aborted) throw error;
         if (error instanceof Error && error.name === "TimeoutError")
           throw new ServiceUnavailableException(
-            "Ollama timed out while translating. Check the model and available system resources.",
+            `${providerName} timed out while translating. Check the model and available system resources.`,
           );
         throw new ServiceUnavailableException(
-          `Cannot reach Ollama at ${endpoint}. Start Ollama and pull ${model}.`,
+          provider === "ollama"
+            ? `Cannot reach Ollama at ${endpoint}. Start Ollama and pull ${model}.`
+            : `Cannot reach ${providerName} at ${endpoint}. Check the server address and model.`,
         );
       }
       if (!response.ok) {
@@ -178,39 +207,68 @@ export class TranslationService {
         try {
           const body = await response.json();
           if (typeof body?.error === "string") detail = body.error;
+          else if (typeof body?.error?.message === "string")
+            detail = body.error.message;
         } catch {
           /* error response may not be JSON */
         }
+        if (/ram low|insufficient (?:ram|memory)|out of (?:ram|memory)/i.test(detail))
+          throw new ServiceUnavailableException(
+            `${providerName} reported insufficient memory. Free system memory and retry the translation.`,
+          );
         if (/cuda|gpu|vulkan|rocm/i.test(detail))
           throw new ServiceUnavailableException(
-            `Ollama could not initialize ${model} on the GPU. Check Ollama logs and GPU configuration, or select another installed model.`,
+            `${providerName} could not initialize ${model} on the GPU. Check server logs and GPU configuration, or select another installed model.`,
+          );
+        if (provider === "openai" && response.status === 401)
+          throw new ServiceUnavailableException(
+            `${providerName} rejected authentication (HTTP 401). Check AI_API_KEY.`,
+          );
+        if (provider === "openai" && response.status === 403)
+          throw new ServiceUnavailableException(
+            `${providerName} rejected the request (HTTP 403). Check server authentication and allowed-host settings.`,
           );
         if (response.status === 404)
           throw new ServiceUnavailableException(
-            `Ollama could not find ${model}. Pull the model or select an installed model.`,
+            provider === "ollama"
+              ? `Ollama could not find ${model}. Pull the model or select an installed model.`
+              : `${providerName} could not find ${model}. Check OPENAI_MODEL and the server address.`,
           );
         throw new ServiceUnavailableException(
-          `Ollama returned HTTP ${response.status} while running ${model}. Check Ollama logs for details.`,
+          `${providerName} returned HTTP ${response.status} while running ${model}. Check server logs for details.`,
         );
       }
-      let body: any;
+      let body: {
+        message?: { content?: unknown };
+        choices?: { message?: { content?: unknown } }[];
+      };
       try {
         body = await response.json();
       } catch {
-        throw new ServiceUnavailableException("Ollama returned invalid JSON.");
-      }
-      let parsed: any;
-      try {
-        parsed = JSON.parse(body?.message?.content ?? "");
-      } catch {
         throw new ServiceUnavailableException(
-          "Ollama returned a response that could not be parsed as JSON.",
+          `${providerName} returned invalid JSON.`,
         );
       }
-      const rows = Array.isArray(parsed) ? parsed : parsed?.translations;
+      const content =
+        provider === "ollama"
+          ? body?.message?.content
+          : body?.choices?.[0]?.message?.content;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(typeof content === "string" ? content : "");
+      } catch {
+        throw new ServiceUnavailableException(
+          `${providerName} returned a response that could not be parsed as JSON.`,
+        );
+      }
+      const rows = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && "translations" in parsed
+          ? parsed.translations
+          : undefined;
       if (!Array.isArray(rows))
         throw new ServiceUnavailableException(
-          "Ollama response is missing translations.",
+          `${providerName} response is missing translations.`,
         );
       const expected = new Set(batch.map((entry) => entry.id));
       const returned = new Map<string, string>();
@@ -223,19 +281,19 @@ export class TranslationService {
           returned.has(row.id)
         ) {
           throw new ServiceUnavailableException(
-            "Ollama returned missing, duplicate, or unknown translation IDs.",
+            `${providerName} returned missing, duplicate, or unknown translation IDs.`,
           );
         }
         returned.set(row.id, row.translated);
       }
       if (returned.size !== expected.size)
         throw new ServiceUnavailableException(
-          "Ollama omitted one or more translation IDs.",
+          `${providerName} omitted one or more translation IDs.`,
         );
       translations.push(
         ...protectedItems.map(({ id, markers }) => ({
           id,
-          translated: restoreVocabulary(returned.get(id)!, markers),
+          translated: restoreVocabulary(returned.get(id)!, markers, providerName),
         })),
       );
       onProgress?.(batchIndex + 1, batches.length);

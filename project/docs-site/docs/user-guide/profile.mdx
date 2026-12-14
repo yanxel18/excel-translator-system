@@ -5,19 +5,21 @@ description: Review your translation activity, update contact details, and chang
 
 # Profile and account details
 
-Open **Profile** from the account menu. The profile and translation activity are scoped to the signed-in user. An authorized administrator may also see system identity-provider settings in **Account details**. Available actions depend on the effective access policy: **Update own profile** controls editing, **Create translation jobs** controls **New translation**, and **Access translation jobs** controls translation activity.
+Open the account menu in the sidebar and select **Profile**. This page shows your own details and, when job access is enabled, your translation activity. **New translation** returns to the workspace if you can create jobs; **Edit info** appears if you can update your profile. The **Overview** and **Account details** tabs can also be opened directly through their URLs.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-profile.png">
-    <img src="/excel-convert-docs/img/user-guide-profile.png" alt="Annotated profile overview. Numbers identify Edit info, the Overview and Account details tabs, and translation activity summaries." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-profile.png" alt="Profile overview with numbered Edit info, Overview and Account details controls." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-profile-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic account and job data. Select the image to view it at full size. 1: edit profile; 2: profile tabs; 3: activity and usage summary.</figcaption>
+  <figcaption>Example account: 1: edit profile; 2: overview; 3: account details.</figcaption>
 </figure>
 
 ## Review activity
 
-The **Overview** tab summarizes total workbooks, completed and in-progress jobs, and jobs needing attention. It also shows recorded translation usage, activity over the last seven days, status counts, and recent jobs. Usage is available for completed jobs only; estimated tokens are not model billing or exact token counts. Scroll to review the lower activity panels.
+The **Overview** tab summarizes your total workbooks, completed jobs, pending or processing jobs (**In progress**), and failed jobs (**Needs attention**). The lower panels show jobs added over the past seven days, counts by status including cancelled jobs, and up to five recent jobs. These are summaries; use [Translation history](./translation-history) for workbook actions.
+
+**Translation usage** shows input/output characters and estimated tokens from completed jobs with recorded measurements. The four cards total all such jobs; the chart covers the last seven days by completion date. Hover, focus, or select a date to read its values; select it again or press Escape to dismiss the detail. **Show daily usage data** expands a table of the same dates. An asterisk means some completed jobs lack measurements. Token estimates describe selected workbook text, not actual model billing. For example, compare the input and output lengths of a completed quality checklist, not the cost of translating it.
 
 The job and usage information is scoped to your account. If the activity area fails to load, use the displayed error to distinguish it from an empty history; check API connectivity and open [Translation history](./translation-history) to review individual jobs.
 
@@ -25,32 +27,32 @@ The job and usage information is scoped to your account. If the activity area fa
 
 Select **Edit info**. The page opens **Account details** in edit mode:
 
-1. **Username** is read-only and cannot be changed here.
-2. Update **Full name** (up to 50 characters) and **Email** (up to 254 characters).
-3. Select **Save changes**. The control is disabled until there is a valid change. A success message appears after saving; an API or validation error appears on the form.
-4. Select **Cancel** to discard unsaved profile edits.
+1. **Username** is read-only; **Member since** is also informational.
+2. Update **Full name** (up to 50 characters) or **Email** (up to 254 characters). The email field accepts an address when supplied.
+3. Select **Save changes** in the profile header to submit the current values. A success or error appears on the page. The button is not gated on a change; correct any validation error before trying again.
+4. Select **Cancel** or leave **Account details** for **Overview** to discard unsaved edits.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-profile-account.png">
-    <img src="/excel-convert-docs/img/user-guide-profile-account.png" alt="Annotated account details in edit mode. Numbers identify the Account details tab, read-only username, editable full-name and email fields, and profile save controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-profile-account.png" alt="Account details in edit mode with numbered username, full name, email, cancel and save controls." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-profile-account-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic profile data. The screenshot is in edit mode; Save changes is disabled until a field is changed. 1: Account details; 2: read-only username; 3: editable contact fields; 4: cancel and save controls.</figcaption>
+  <figcaption>Edit mode: 1: username; 2: full name; 3: email; 4: cancel; 5: save changes.</figcaption>
 </figure>
 
 ## Change a local password
 
-The **Change password** form is available only when the account has a local password and is allowed to change it. Enter the current password, a new password of 12–128 characters, and the confirmation. After success, sign in again to continue. OIDC-only accounts should contact their administrator or identity provider; use [password recovery](./system-settings) when a local password cannot be used.
+The **Change password** form appears only when the account has a local password and is allowed to change it. Enter **Current password**, **New password** (12–128 characters), and **Confirm new password**, then select **Change password**. Success clears the fields; existing sessions need to sign in again. If the form is replaced by a password-assistance message, use your administrator or identity provider. If you have an eligible local account but cannot remember the password, use [Password recovery](./system-settings#password-recovery) from the sign-in screen. No screenshot of the password form is available.
 
-An administrator with the **Configure system settings** capability may also see identity-provider settings in the Account details tab. Those controls are conditional; user profile edits do not change another account's access level or Base.
+An administrator with **Configure system settings** may also see the **Authentication** panel in Account details. Its mode, Keycloak connection fields, and save action are described in [System settings](./system-settings#authentication). Your profile edits do not change another account's role or Base.
 
 ## Troubleshooting
 
 - **Edit info is not available:** the role's **Update own profile** capability may be disabled. Ask an administrator to review the access policy.
-- **Save changes is disabled:** make a valid change to the full name or email. Keep the name within 50 characters and use a valid email address.
+- **Changes do not save:** keep the full name within 50 characters and use a valid email address if entered. Read the error below Account details before retrying.
 - **Profile or activity will not load:** retry after confirming the session and API are available. Activity can be unavailable independently of account details.
 - **Password assistance is shown instead of a form:** the account does not have an eligible local password or cannot change it here. Contact the administrator or identity provider.
-- **Password change fails:** verify the current password and that the new password and confirmation match and meet the displayed length requirement.
+- **Password change fails:** verify the current password, the 12–128-character limit, and that both new-password entries match.
 
 ```mermaid
 flowchart TD

@@ -1,50 +1,28 @@
 ---
-title: Translated workbook output
-description: What the translator preserves, how formulas refresh, and how translated shape text is sized.
+title: Review a translated workbook
+description: Download and check translated cells, formulas, and drawing text before using the workbook.
 ---
 
-# Translated workbook output
+# Review a translated workbook
 
-The translation pipeline replaces selected workbook text while patching the workbook package. It preserves formula expressions, worksheet structure, drawing parts, and unrelated package entries where the supported writer path can do so. OOXML validation is not a guarantee that every Excel feature or workbook has been verified in Excel.
+After a job shows **Completed**, select **View** or **Download** in the workspace, or use **Preview translation** or **Download** in [Translation history](./translation-history). The in-browser preview requires an optional service; downloading remains the reliable way to inspect the file in Excel or another spreadsheet application. Keep the original until the result has been checked and approved. This page describes what to verify; it is not a certification of every Excel feature or workbook.
 
-## Formula results
+## Check translated content
 
-The writer preserves formula expressions and sets workbook calculation properties to automatic with a full recalculation requested on load.
+Only text from the worksheets chosen in **Translation settings** is sent for translation. This includes text cells and text in supported drawing shapes on those sheets. Unselected sheets remain in the workbook. For a BOM, compare part names, units, and revision notes in the translated sheet with the original. For a work instruction, check operation order, safety wording, and text inside callout boxes; for a quality checklist, verify acceptance criteria. Protected terms use the target wording specified in the selected vocabulary group. The result still needs a qualified review before use on the production floor.
 
-Excel does not always recalculate a cell whose formula is only a reference, so a cell such as `=M3` could keep showing the original text until it was edited. The writer therefore refreshes the stored result of formulas that are a single direct reference to translated text: same-sheet references (`=M3`), other-sheet references (`=Sheet2!A1`, `='Sheet name'!$A$1`), and chains of such references. On the verified workbook, all nine stale references showed the translated value on first open.
+## Check formula display
 
-The writer does not evaluate other formulas. Shared, array, and data-table formulas, calculations such as `=A1&B1`, numeric results, circular references, and formulas on unselected worksheets keep their stored results; Excel's requested full recalculation updates them. If a result remains stale, check that calculation is set to **Automatic** and whether the formula depends on an external workbook, add-in, or data connection. Do not edit every formula cell as a normal recovery step.
+Formula expressions are preserved. The output requests automatic, full recalculation when opened. For formulas that directly reference translated text, such as `=M3` or `='Instructions'!$A$1`, the stored displayed text is refreshed, including chains of direct references. Other formulas are **not evaluated by the translator**. A formula that combines cells, depends on an external file, or is on an unselected sheet may initially show a stored result until the spreadsheet application recalculates it. If a value looks old, open the downloaded workbook, check that Excel calculation is **Automatic**, and verify any external connections before using the result. Do not assume the preview proves formulas have recalculated.
 
-## Text in shapes
+## Check text boxes and drawings
 
-When a selected worksheet contains DrawingML text bodies, the output turns on all three Excel Text Box options for those bodies: **Resize shape to fit text** (`spAutoFit`), **Allow text to overflow shape** (horizontal and vertical overflow), and **Wrap text in shape** (`wrap="square"`). Font runs, paragraph text, position, width, margins, and text direction are preserved.
+Translated text in supported worksheet shapes can be longer than the original. The output enables Excel's **Resize shape to fit text**, **Allow text to overflow shape**, and **Wrap text in shape** options and estimates a larger height for eligible horizontal, unrotated shapes when needed. It does not intentionally shrink them or replace their fonts. A grouped, rotated, or vertical-text shape keeps its stored height; font substitution can also change the appearance.
 
-Excel does not run auto-fit when a workbook opens; it uses the stored shape size until the text or the option changes. Translations are often longer than the source, so the writer estimates the height of the wrapped translated text (font size, font width, margins, and word wrapping, calibrated against Excel's own resizing) and enlarges the shape when the text would not fit. Only the height and the anchor's bottom cell change. Shapes are never made smaller.
+Before printing a machine setup sheet, inspect every text box for clipping and overlap. Excel may not run auto-fit simply because a workbook is opened. If text is clipped, select the shape in Excel and toggle **Resize shape to fit text**; adjust its layout as needed. The height estimate may leave extra space or be insufficient with another font or spreadsheet application.
 
-This sizing applies to ungrouped, horizontal, unrotated shapes that were translated or that did not wrap text before. Shapes inside a group, rotated shapes, and vertical text keep their stored size; if their text looks clipped, select the shape and toggle **Resize shape to fit text** once. Estimates can make a box slightly taller than Excel's exact fit.
+## If Excel reports a repair
 
-All three Text Box options apply regardless of the font family; the writer does not replace the original fonts. Meiryo has a tuned height estimate, while other fonts use a general estimate. Exact first-open fit is not guaranteed for every font, and Excel can substitute a font that is not installed. These fit differences are separate from the repaired-content issue caused by empty rich-text runs.
+Do not overwrite the source workbook with a repaired copy. Keep the source, translated download, exact Excel repair log, and Excel version, then contact your administrator with the affected sheet and symptoms. A workbook opening without a repair prompt does not replace a visual and terminology review.
 
-## If Excel reports repaired content
-
-Translated rich-text cells previously left empty formatting runs, which Excel rejects with a repair prompt that also lists drawing parts. The writer now removes those empty runs, and the reproduced workbook opens in Excel without repair. If you still see a repair prompt, keep the source workbook, translated output, and exact Excel repair log together, do not overwrite the source with the repaired copy, and report the Excel version and the package parts named by the log.
-
-Automated output checks cover XML well-formedness, worksheet references, shared-string indexes, empty text runs, drawing relationships, shape geometry (only height growth of translated shapes is allowed), and preservation of untouched package parts.
-
-```mermaid
-flowchart TD
-  A[Upload source workbook] --> B[Validate package and extract selected text]
-  B --> C[Translate selected text]
-  C --> D[Patch workbook package and drawing text options]
-  D --> E[Check XML and package relationships]
-  E --> F[Download translated workbook]
-  F --> G[Open in Excel or compatible application]
-  G --> H{Formula or drawing issue?}
-  H -->|No| I[Review translated content and save as needed]
-  H -->|Yes| J[Keep source, output, repair log, and application version]
-  J --> K[Reproduce the affected package part]
-```
-
-## Current verification boundary
-
-The reproduced customer workbook was translated with the current writer and opened in Microsoft Excel (Windows desktop) through automation: it opened without a repair prompt, direct-reference formulas showed translated values, and no translated shape was shorter than Excel's own auto-fit. Other Excel versions, other spreadsheet applications, and every workbook feature have not been certified.
+There is no screenshot of a translated output, an Excel repair dialog, or a shape adjustment in the available image set. Use the actual workbook and application messages rather than treating an illustration as a guarantee.

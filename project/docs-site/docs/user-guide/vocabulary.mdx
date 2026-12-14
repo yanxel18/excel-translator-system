@@ -5,38 +5,62 @@ description: Create language-pair groups and protected terms for consistent work
 
 # Manage vocabulary
 
-Open **System Settings → Vocabulary**. Vocabulary controls the preferred translation of product names and specialist terms. The selected compatible group is optional for each translation job; it does not translate a workbook by itself.
+Open **System Settings → Vocabulary** to maintain source-to-target terms for a language pair. For example, a Japanese-to-English group for a BOM might map a specified part name to its approved English name, while a work-instruction group can protect a machine label. Selecting a group in a job's **Protected vocabulary** field is optional; creating a group does not translate a workbook. Check the finished text in context before releasing production instructions.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-vocabulary.png">
-    <img src="/excel-convert-docs/img/user-guide-vocabulary.png" alt="Annotated vocabulary management screen. Numbers identify group creation, language-pair selector, group actions, and protected terms." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-vocabulary.png" alt="Vocabulary screen with numbered new-group, group selector, edit-group and add-term controls." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-vocabulary-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: create a group; 2: select a language-pair group; 3: group actions; 4: protected terms.</figcaption>
+  <figcaption>1: new group; 2: vocabulary group; 3: edit group; 4: add term.</figcaption>
 </figure>
 
 ## Who can view or edit
 
-Access follows the effective policy shown in [Access control](../reference/access-control): the capabilities are **View vocabulary**, **Create vocabulary groups**, and **Edit or delete vocabulary**. Under the current defaults, administrators can manage all groups; moderators can manage groups they own and other eligible non-administrator groups in their Base; general users can read groups. Group ownership and Base boundaries still apply if an administrator changes role capabilities. The **Share vocabulary across Bases** setting controls non-administrator visibility; administrators can always see all groups.
+Available controls depend on **View vocabulary**, **Create vocabulary groups**, and **Edit or delete vocabulary**. By default, administrators manage all groups, moderators create groups and manage eligible non-administrator groups in their Base, and general users read groups. Moderators cannot view administrator-owned groups even when **Share vocabulary across Bases** is on. The sharing switch broadens reading, not editing; ownership and Base rules still apply if capabilities change. An administrator can disable a capability. See [Access control](../reference/access-control).
 
 ## Create a group
 
-1. Select **New group** (or **Create vocabulary group** when the list is empty).
+1. Select **New group** (or **Create vocabulary group** in the empty state). Both open **New vocabulary group**.
 2. Enter a required **Group name** (up to 100 characters). Add an optional **Description** (up to 1,000 characters).
 3. Select **Source language** and **Target language**. They must be different supported languages. New groups start with Japanese → English selected.
-4. Select **Save group**. The new group becomes selected. Use **Cancel** to close the form without saving.
+4. Select **Save group** to create and select it. **Cancel** or the dialog close control discards the draft. The save button requires a name and two different languages.
 
 Use one group for a specific language pair. A group name must be unique for the same owner and language pair; if it conflicts, choose a distinct name or review the existing group.
 
 ## Add or edit protected terms
 
-Select a group from **Vocabulary group**. The searchable selector displays the group name. Select **Add term**, enter required **Source term** and **Translation** values (up to 200 characters each), then select **Add term**. To change a term, select **Edit**, update either field, and select **Save term**. The terms table sorts source terms alphabetically.
+Search or select a group in **Vocabulary group**; the selector lists group names, while the selected card shows its language pair, description when present, and term count. Select the add-term icon (**Add term**) to open **Add protected term**. Enter required **Source term** and **Translation** (up to 200 characters each), then select **Add term**. For an existing row, **Edit** opens **Edit protected term**; adjust either value and select **Save term**. **Cancel** or the dialog close control leaves the list unchanged. Terms are sorted by source text; **No protected terms yet** appears for an empty group.
 
-A group can contain up to 500 terms. A source term can appear only once in a group. A term selected for a matching language pair is protected during translation so the model preserves the specified target value.
+A group can contain up to 500 terms; each source term can appear only once in that group. When the job uses a compatible group, matching source terms are replaced with their specified target values in the translated text. For quality-check instructions, confirm that the approved term is appropriate wherever it occurs.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-vocabulary-term.png">
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-term.png" alt="Add protected term dialog with numbered source, translation, cancel and add controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-term-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: source term; 2: translation; 3: cancel; 4: add term.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-vocabulary-group.png">
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-group.png" alt="New vocabulary group dialog with six numbered fields and actions." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-group-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: group name; 2: description; 3: source language; 4: target language; 5: cancel; 6: save group.</figcaption>
+</figure>
 
 ## Edit or delete
 
-Select **Edit group** to change the name, description, or language pair, then **Save group**. A group cannot change language pair while a job using that group is processing. Select **Delete** to review the group name and term count before confirming. For a term, select **Remove** and confirm the displayed source-to-translation pair. Deleting is permanent.
+Use the pencil (**Edit group**) to change its name, description, or language pair, then **Save group**. A group cannot change languages while a job using it is processing. The group **Delete** control opens **Confirm deletion** with its name and term count; a row's **Remove** opens the same dialog with its source-to-translation pair. Select **Cancel** to keep the item or **Delete** to remove it permanently.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-vocabulary-delete.png">
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-delete.png" alt="Confirm deletion dialog for a protected term with numbered cancel and delete controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-vocabulary-delete-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: cancel; 2: delete. The dialog names the term being removed.</figcaption>
+</figure>
 
 ## Common errors and recovery
 
@@ -65,4 +89,4 @@ flowchart TD
   I --> L
 ```
 
-The screenshot shows the group selector and term list; it does not depict a confirmation dialog. The image uses synthetic data and the English interface.
+The screenshots use synthetic data and the English interface.

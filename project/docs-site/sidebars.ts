@@ -1,7 +1,7 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 const sidebars: SidebarsConfig = {
-  guideSidebar: [
+  userSidebar: [
     'intro',
     'getting-started',
     {
@@ -17,9 +17,11 @@ const sidebars: SidebarsConfig = {
         'user-guide/workbook-output',
       ],
     },
+  ],
+  technicalSidebar: [
     {
       type: 'category',
-      label: 'System reference',
+      label: 'Technical reference',
       items: [
         'reference/access-control',
         'reference/file-handling',

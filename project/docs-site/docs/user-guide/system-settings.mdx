@@ -1,44 +1,158 @@
 ---
 title: System settings
-description: Configure users, Bases, authentication, file processing, notices, email recovery, and vocabulary.
+description: Use permitted controls for people, Bases, access, sign-in, processing, notices, and email recovery.
 ---
 
 # System settings
 
-Open **System Settings** from the left navigation. Administrators can manage the system sections; users can open Vocabulary according to the current role rules in [Access control](../reference/access-control). Changes are saved per section. Leaving a section before saving can discard unsaved edits.
+Open **System Settings** from the sidebar. Sections appear according to your access policy: by default, administrators manage settings, moderators manage eligible vocabulary, and general users can read vocabulary. Capabilities can be reassigned, but only administrators can change **Access levels**. Save changes before switching sections.
 
 ## Sections and roles
 
 | Section | What you can do | Who can use it |
 |---|---|---|
-| Users | Create and edit accounts, assign a Base and role | Administrator |
-| Access levels | Configure role capabilities and vocabulary sharing scope | Administrator |
-| Bases | Create and manage Bases and assignments | Administrator |
-| Authentication | Configure local and OIDC sign-in | Administrator |
-| Files & processing | Set the upload-size limit and concurrent translation limit | Administrator |
-| Maintenance notices | Schedule or disable the notice shown to signed-in users | Administrator |
-| Email settings | Configure SMTP and localized password-reset messages; send a test | Administrator |
-| Vocabulary | Read or manage vocabulary groups and terms | Role and Base rules apply |
+| Users | Create, view, edit, enable/disable, assign a Base, reset an eligible local password | Manage users and Bases |
+| Access levels | Set role capabilities and cross-Base vocabulary sharing | Administrator with Configure system settings |
+| Bases | Create, rename, and delete an unassigned Base | Manage users and Bases |
+| Authentication | Select local, Keycloak, or hybrid sign-in and connection details | Configure system settings |
+| Files & processing | Set upload size and concurrent translation limit | Configure system settings |
+| Maintenance notices | Schedule an informational notice | Configure system settings |
+| Email settings | Configure reset-email delivery, messages, and a test | Configure system settings |
+| Vocabulary | Read or manage groups and terms | Vocabulary capabilities and Base rules |
+
+## Manage users and Bases
+
+In **Users**, enter a username or Base in **Search users or bases** and select **Search** (Enter works too); **Clear search** removes the filter. Select sortable headings for username, full name, email, Base, or enabled status; choose **Rows per page** (10–50) and a page number to browse. The **Enabled** switch updates access immediately and shows a confirmation or error. **View** opens user details; **Assign base** opens a searchable Base selector for that user. Select the Base and **Save**, or **Cancel** to leave it unchanged.
+
+**Create user** opens a dialog with required **Username**, **Full name**, **Email**, **Base**, and **Password** (12–128 characters). Select **Save** or **Cancel**. The account detail reached through **View** has editable username, full name, optional email, searchable/clearable Base, **Access level** (administrator, moderator, general user), and **Enabled**. Select **Save changes** to apply them; the Base change is not applied until then. **Back to users** returns to the list. When a user has a local password, **Reset local password** opens a dialog for **New password** and **Confirm new password**; **Reset password** saves the new value and requires that user to sign in again. For an identity-provider-only account, the page displays guidance instead of a reset button. Administrators do not see the current password.
+
+In **Bases**, search by Base name/acronym, select **Search**, sort by Base, or change page and row count. **Create base** opens a dialog for **Base name (acronym)**; enter ASCII letters, digits, underscore, or hyphen (up to 32 characters) and **Save**. **Edit** opens the same field for an existing Base. **Delete** opens a confirmation with its code; **Cancel** keeps it, and **Delete** removes it only if no users are assigned. When users are already assigned, the server rejects the removal and the Base stays available. Use a meaningful site acronym—for example, a plant code—rather than a person or file name.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users.png">
+    <img src="/excel-convert-docs/img/user-guide-users.png" alt="Users panel with numbered create, search and page-size controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: create user; 2: search; 3: rows per page. Account names are examples.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-create.png">
+    <img src="/excel-convert-docs/img/user-guide-users-create.png" alt="Create-user dialog with six numbered fields and save action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-create-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: username; 2: full name; 3: email; 4: Base; 5: password; 6: save.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-assign.png">
+    <img src="/excel-convert-docs/img/user-guide-users-assign.png" alt="Assign Base dialog with numbered Base selector, cancel and save controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-assign-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: Base; 2: cancel; 3: save.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases.png">
+    <img src="/excel-convert-docs/img/user-guide-bases.png" alt="Bases panel with numbered create, search and page-size controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: create Base; 2: search; 3: rows per page. Base names are examples.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-create.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-create.png" alt="Create Base dialog with numbered acronym, cancel and save controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-create-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: Base acronym; 2: cancel; 3: save.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-detail.png">
+    <img src="/excel-convert-docs/img/user-guide-users-detail.png" alt="User details screen with numbered username field, access level selector, and save changes action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-detail-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: username; 2: access level; 3: save changes. Account names are examples.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-reset-password.png">
+    <img src="/excel-convert-docs/img/user-guide-users-reset-password.png" alt="Reset local password dialog with numbered new password, confirmation, cancel, and reset controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-reset-password-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: new password; 2: confirm new password; 3: cancel; 4: reset password.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-edit.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-edit.png" alt="Edit Base dialog with numbered acronym field, cancel, and save controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-edit-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: Base acronym; 2: cancel; 3: save.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-delete.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-delete.png" alt="Delete Base confirmation dialog with numbered cancel and delete controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-delete-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: cancel; 2: delete. Base names are examples.</figcaption>
+</figure>
 
 ## Configure access levels
 
-The complete Access levels table and its controls are available in English, Japanese, and Chinese. Choose the application language in the sidebar footer; unsaved permission edits remain in place when the language changes.
+The Access levels table is available in English, Japanese, and Chinese. Switching language from the sidebar retains unsaved checkbox edits while the panel remains open.
 
-Open **Access levels**, review the capability descriptions, then select or clear checkboxes for each role. Use **Share vocabulary across Bases** to control whether non-administrators can read vocabulary outside their own Base. Select **Save access policy** to persist and audit the version. The initial matrix and group ownership/Base rules are documented in [Access control](../reference/access-control).
+Open **Access levels**, read the scope beside each capability, and select or clear the checkboxes under Administrator, Moderator, or General user. The rows cover job creation and access, vocabulary reading/creation/editing, user/Base administration, system configuration, own-profile editing, and notices/notifications. **Share vocabulary across Bases** controls non-administrator reading outside their Base; it does not expand edit rights, and moderators still cannot read administrator-owned groups. Select **Save access policy** to apply the policy. For the default matrix and resource boundaries, see [Access control](../reference/access-control).
 
-The system-admin and system-settings capabilities for the administrator role are locked on. The API rejects changes that would remove the last usable administrator path. On a version conflict, reload the Access levels panel, reapply your changes to the latest policy, and save again. The policy affects application navigation and action availability, and the API checks the corresponding capability. Job and vocabulary ownership rules continue to apply.
+The administrator's **Manage users and Bases** and **Configure system settings** boxes cannot be cleared. If someone else saves a newer policy first, reload the panel, reapply your edits, and save again. The app changes visible navigation and actions, and the server also checks permissions; ownership restrictions remain in force. The screenshot does not show the save result or conflict message.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-access-levels.png">
-    <img src="/excel-convert-docs/img/user-guide-access-levels.png" alt="Annotated Access levels panel. Numbers identify the cross-Base vocabulary sharing switch, capability descriptions, and role permission columns." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-access-levels.png" alt="Access levels panel with numbered vocabulary sharing and save controls." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-access-levels-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with a synthetic administrator and policy. Select the image to view it at full size. 1: vocabulary sharing; 2: capability descriptions; 3: administrator, moderator, and general-user columns.</figcaption>
+  <figcaption>1: vocabulary sharing; 2: save access policy.</figcaption>
+</figure>
+
+## Authentication {#authentication}
+
+**Authentication** is also shown in an authorized administrator's [Account details](./profile) tab. Select **Authentication mode**: **LOCAL** for password sign-in, **OIDC** for Keycloak only, or **HYBRID** for both. In OIDC-only mode, check that an administrator can use the identity provider before saving; local password sign-in will no longer be offered to new sign-ins. Fill in **Keycloak server URL**, **Realm**, **Client ID**, **Issuer URL**, and optional **Required group**, then select **Save authentication settings**. The success message says changes apply to new sign-ins. If settings fail to load, use **Retry**; if a field is invalid, correct its message and save again.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-authentication.png">
+    <img src="/excel-convert-docs/img/user-guide-authentication.png" alt="Authentication panel with numbered save settings action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-authentication-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: save authentication settings. Connection values are obscured.</figcaption>
+</figure>
+
+## Files and maintenance
+
+In **Files & processing**, set **Maximum workbook size (MB)** to a whole number from 1 to 200 and **Concurrent translations** to 1–5. **Save file settings** is available only after valid changes; they apply to new job admissions and do not interrupt a running translation. The workspace shows the current upload limit. Actual reception can also depend on deployment limits; ask an administrator before increasing limits for large BOMs.
+
+In **Maintenance notices**, check the displayed **Browser time zone** and status. Toggle **Enable maintenance notice**, enter both local **Start time** and **End time**, then select **Save maintenance schedule**. The end must be later than the start; nonexistent or ambiguous local times around daylight-saving changes are rejected. The status shows disabled, scheduled, active, expired, or an invalid saved schedule. This is an informational banner for signed-in users, **not** a block on translation. If loading fails, use **Retry loading maintenance schedule**.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-files-processing.png">
+    <img src="/excel-convert-docs/img/user-guide-files-processing.png" alt="Files and processing panel with numbered save action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-files-processing-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: save file settings.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-maintenance.png">
+    <img src="/excel-convert-docs/img/user-guide-maintenance.png" alt="Maintenance notices panel with numbered save action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-maintenance-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: save maintenance schedule.</figcaption>
 </figure>
 
 ## Configure email and password recovery
 
-The Email settings panel has two tabs. Switching tabs keeps the panel mounted, so unsaved values remain in the form. Changing the application language also preserves unsaved template edits. **Save each tab separately**; leaving System Settings before saving can still discard edits.
+**Email settings** has **Email settings** and **Password reset message** tabs. Switching tabs or application language retains unsaved edits while this panel stays open. Both save buttons persist the current delivery fields **and** all language templates together; save only after reviewing both. Leaving System Settings before saving can discard edits.
 
 ### Email settings tab
 
@@ -47,27 +161,44 @@ The Email settings panel has two tabs. Switching tabs keeps the panel mounted, s
 3. If the provider requires authentication, enter **SMTP username** and **SMTP password**. A saved password is not shown again. Leave the password blank to keep it. Select **Remove saved SMTP password** only when you intend to clear it.
 4. Select **Use implicit TLS** only when the provider expects an implicit TLS connection (commonly port 465). Other SMTP/TLS modes depend on the server configuration.
 5. Turn on **Enable password reset email** only after the required SMTP details are valid. If a username is set, a password must be supplied or already saved.
-6. Select **Save email settings**. A success status confirms the save; validation and API errors appear above the form.
+6. Select **Save email settings** after making valid changes. The button is disabled if required fields or any language template are invalid. A success or error appears above the form.
 7. Enter a valid address in **Test recipient**, then select **Send test email**. The test action is enabled only when email is enabled, the form has no unsaved changes, and the recipient is valid. Save again after any edit before testing.
 
 ### Password reset message tab
 
-Choose **English**, **Japanese**, or **Chinese**, edit **Email subject** and **Email message**, then select **Save password reset message**. Repeat for each language. Every message body must contain the exact `{{resetUrl}}` placeholder; `{{name}}` is optional. Reset links expire after 30 minutes. The language tabs edit distinct templates.
+Choose **English**, **Japanese**, or **Chinese**, edit **Email subject** and **Email message**, then select **Save password reset message** after reviewing all three. Every message body must contain the exact `{{resetUrl}}` placeholder; `{{name}}` is optional. The language tabs edit distinct templates, but either save button persists the complete panel. Reset links expire after 30 minutes.
 
 In the styled email, `{{resetUrl}}` appears as a reset button. A plain-text version with the full link is also sent for email clients that do not display HTML.
 
-Password recovery applies to eligible local-password accounts. OIDC-only accounts use their identity provider or contact an administrator. In hybrid mode, application email recovery applies only to local-password accounts.
-The deployment's password-reset origin must use HTTPS except for loopback development addresses. An invalid origin prevents delivery; check the API log and deployment configuration.
+Password recovery applies only to eligible local-password accounts, including those in hybrid mode. OIDC-only accounts use their identity provider or contact an administrator. If mail does not arrive, ask an administrator to check delivery settings; deployment configuration can prevent delivery even when the form accepted a request.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-email-settings.png">
-    <img src="/excel-convert-docs/img/user-guide-email-settings.png" alt="Annotated Email settings panel. Numbers identify password-reset enablement, SMTP connection fields, sender details, test recipient, and password-reset message tab." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-email-settings.png" alt="Email settings panel with numbered delivery tab, reset-message tab and save button." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-email-settings-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic settings. Select the image to view it at full size. 1: enable reset email; 2: SMTP host and port; 3: sender details; 4: test recipient and send action; 5: localized message tab.</figcaption>
+  <figcaption>1: email settings tab; 2: reset message tab; 3: save email settings. Connection values are obscured.</figcaption>
 </figure>
 
-### Password recovery flow
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-email-message.png">
+    <img src="/excel-convert-docs/img/user-guide-email-message.png" alt="Password reset message tab with numbered save action." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-email-message-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: save password reset message.</figcaption>
+</figure>
+
+### Password recovery {#password-recovery}
+
+On the local or hybrid sign-in screen, select **Forgot password?**, enter **Email**, then select **Send reset link**. **Back to sign in** returns to the password form. The response does not reveal whether the address belongs to an eligible account. If mail arrives, open the link within 30 minutes, enter **New password** (12–128 characters) and **Confirm password**, and select **Reset password**. The success screen offers **Back to sign in**. A missing, used, or expired link requires a new request. An OIDC-only user should contact the identity provider. The image below shows the email-request controls, **not** the email, reset-password form, or success screen.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-password-recovery.png">
+    <img src="/excel-convert-docs/img/user-guide-password-recovery.png" alt="Password-recovery request screen with numbered email, send-link, and return-to-sign-in controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-password-recovery-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English local sign-in recovery screen with documentation data. 1: email; 2: send reset link; 3: back to sign in.</figcaption>
+</figure>
 
 ```mermaid
 flowchart TD
@@ -84,19 +215,15 @@ flowchart TD
   I -->|Yes| J[Save the new password and sign in]
 ```
 
-## Other common changes
-
-- **Files & processing:** set the maximum upload size in MiB (currently accepted range 1–200) and concurrent translations (1–5), then save. Actual reception and workbook-processing ceilings also depend on deployment safeguards; do not raise limits without checking the deployment guidance.
-- **Maintenance notices:** enable the notice, enter local start and end date/time values, and save. The displayed status says whether the notice is disabled, scheduled, or active. End must be later than start. The browser converts entered local times using its detected time zone.
-- **Users and Bases:** use the page filters and record actions to find and edit accounts or Base assignments. Assign the administrator, moderator, or general-user role; the Access levels policy determines which capabilities each role receives. Role and Base scope rules are described in [Access control](../reference/access-control).
+For vocabulary groups and protected terms, see [Manage vocabulary](./vocabulary). Role and Base boundaries are described in [Access control](../reference/access-control).
 
 ## Common errors and recovery
 
-- **Save is disabled:** correct invalid fields first. SMTP settings require an integer port, a valid sender address, a non-empty host, valid credentials when enabled, and reset-message bodies containing `{{resetUrl}}`.
+- **Save is disabled:** in Files or Maintenance, change a value and correct invalid numbers or dates. In Email, enter a host, integer port, sender address, required credentials when enabled, and `{{resetUrl}}` in every language body; the button also requires a change.
 - **Test email is disabled:** save and enable valid SMTP settings, make sure the test recipient is valid, and remove unsaved edits. Then try the test again.
 - **Test delivery fails:** check the host, port, credentials, sender authorization, provider TLS requirements, and API connectivity. The application reports the request error; confirm delivery at the recipient mailbox and provider logs as well.
-- **Maintenance schedule will not save:** enter valid local date/time values and make the end later than the start. If a saved schedule cannot load, use **Retry loading maintenance schedule** and check API availability.
-- **Settings fail to load:** use the section's retry control when present; otherwise refresh after confirming the signed-in account still has administrator access.
+- **Maintenance schedule will not save:** provide both dates, avoid ambiguous daylight-saving times, and make the end later than the start. If the panel cannot load, use **Retry loading maintenance schedule**.
+- **Settings fail to load:** use that section's retry control when present; otherwise refresh and confirm your role still has the relevant capability.
 - **Access policy save reports a conflict:** reload Access levels, reapply the edits against the current policy, and save once more.
 - **Vocabulary edit is denied:** confirm your role and Base. General users are read-only; moderators can edit eligible groups only in their own Base, and cannot edit administrator-owned groups.
 

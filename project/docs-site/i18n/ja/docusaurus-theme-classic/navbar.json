@@ -7,9 +7,13 @@
     "message": "Excel Translator",
     "description": "The alt text of navbar logo"
   },
-  "item.label.Guide": {
-    "message": "ガイド",
-    "description": "Navbar item with label Guide"
+  "item.label.User guide": {
+    "message": "利用者向けガイド",
+    "description": "Navbar item with label User guide"
+  },
+  "item.label.Technical reference": {
+    "message": "技術リファレンス",
+    "description": "Navbar item with label Technical reference"
   },
   "item.label.Back to Excel Translator": {
     "message": "アプリに戻る",

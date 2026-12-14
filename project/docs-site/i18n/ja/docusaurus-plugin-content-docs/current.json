@@ -3,12 +3,12 @@
     "message": "次へ",
     "description": "The label for version current"
   },
-  "sidebar.guideSidebar.category.User guide": {
+  "sidebar.userSidebar.category.User guide": {
     "message": "ユーザーガイド",
-    "description": "The label for category 'User guide' in sidebar 'guideSidebar'"
+    "description": "The label for category 'User guide' in sidebar 'userSidebar'"
   },
-  "sidebar.guideSidebar.category.System reference": {
-    "message": "システムリファレンス",
-    "description": "The label for category 'System reference' in sidebar 'guideSidebar'"
+  "sidebar.technicalSidebar.category.Technical reference": {
+    "message": "技術リファレンス",
+    "description": "The label for category 'Technical reference' in sidebar 'technicalSidebar'"
   }
 }

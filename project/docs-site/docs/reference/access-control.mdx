@@ -5,7 +5,7 @@ description: Default role capabilities, administrator policy controls, and owner
 
 # Access control
 
-An administrator can configure the capabilities assigned to administrator, moderator, and general-user roles in **System Settings → Access levels**. The table below gives the initial defaults; your deployment may have a saved policy that differs. Capabilities are enforced by the API and reflected in application navigation and actions. Resource ownership and Base boundaries remain enforced when a capability is enabled.
+An administrator can configure the capabilities assigned to administrator, moderator, and general-user roles in **System Settings → Access levels**. The table below gives the initial defaults; a saved policy may differ. The API enforces the effective policy; navigation and buttons reflect it but cannot replace server-side checks. For manufacturing teams, a **Base** groups accounts for vocabulary access. It does **not** make another account's workbook history available to colleagues or supervisors.
 
 ## Default capability matrix
 
@@ -21,11 +21,17 @@ An administrator can configure the capabilities assigned to administrator, moder
 | Update own profile | On | On | On | Own account only |
 | Read notices and notifications | On | On | On | Active notices and personal notifications |
 
+The persisted capability keys are `createJobs`, `jobs`, `vocabularyRead`, `vocabularyCreate`, `vocabularyEdit`, `systemAdmin`, `systemSettings`, `profile`, and `notices`. The `AccessPolicy` row stores role booleans, a version, and `vocabularySharingAcrossBases`; the table is a starting point, not a second source of truth after policy changes. Starting or retrying a job requires both `createJobs` and `jobs`. Revoking job creation during an upload still permits its owner to inspect or cancel the session; further chunks and completion require `createJobs`.
+
 The **Share vocabulary across Bases** switch defaults to **On**. If an administrator turns it off, non-administrators can read vocabulary only from their own Base. Moderators never see administrator-owned groups. Administrators can read all groups. Vocabulary editing is additionally constrained by group ownership and Base: administrators can edit all groups, while moderators can edit only non-administrator-owned groups in their own Base.
 
-With sharing off, an account without a Base can see its own groups. An unassigned moderator can edit only their own eligible groups. A translation may use a visible group with matching languages; access is checked again when the job starts and runs.
+With sharing off, an account without a Base can see its own groups. An unassigned moderator can edit only their own eligible groups; two unassigned accounts do not implicitly share a Base. A translation may use a visible group with matching languages; access is checked again when the job starts and runs. A selected group can therefore become unavailable after a Base, role, or policy change. For controlled engineering terminology, confirm that the selected group matches the workbook's language pair and review the resulting translations rather than treating vocabulary matching as approval of a BOM.
 
 Accounts without a saved access level are treated as general users unless their username is listed in `ADMIN_USERNAMES`, which preserves legacy administrator access and vocabulary protection. An explicitly saved access level takes precedence.
+
+## Identity and policy are separate decisions
+
+The application supports local credentials and a configured Keycloak/OIDC provider in `LOCAL`, `OIDC`, or `HYBRID` mode. Sign-in establishes an application session; it does not by itself grant administrator capabilities. The user's saved role and effective access policy still determine permitted actions. A local password change requires a local sign-in and local or hybrid authentication; a provider-only user must use their identity administrator's process. Signing out records a hash of the current application bearer token for revocation, but cannot undo requests already in flight or end a separate identity-provider SSO session. Protect stored secrets and keep the sign-in recovery route available before changing provider configuration.
 
 ## Authorization decision
 
@@ -114,6 +120,4 @@ flowchart TD
 
 ## Verification and boundaries
 
-The defaults preserve the earlier administrator, moderator, and general-user behavior. Administrators' and moderators' workbook history remains owner-scoped even when job access is enabled. Unknown capabilities are denied by policy validation. Browser regressions cover Japanese/Chinese rendering, unsaved edits across language switches, save conflicts, and pending-save controls. The live native administrator page was checked in both languages without changing its saved policy. General-user E2E cases use mocks; a live General-user workflow and every route/persisted-policy combination remain unverified.
-
-On 2026-12-05, the API suite passed 263 tests with seven environment-specific skips. The credential-free browser suite passed all 266 cases; real-login and separately deployed-stack tests were excluded. An earlier application-only coverage measurement of loaded compiled JavaScript was 90.25% lines, 76.27% branches, and 89.17% functions. It excludes dependencies/generated code and does not measure unloaded source files or frontend coverage. The user confirmed that the translated workbook opened without a repair prompt and shape text wrapped visibly. Complete audits, annotated module screenshots, and the project-wide coverage/release gates remain open in TODO v8/v9/v10. For exact implementation, security risks, and remaining evidence, see `project/docs/ACCESS-CONTROL.md`, `SECURITY-REVIEW.md`, and the v10 tracker.
+The defaults preserve the existing administrator, moderator, and general-user behavior; a policy change may alter individual capabilities, not workbook ownership. Unknown capabilities are rejected on policy updates. Focused browser regressions cover localization, unsaved edits across language switches, save conflicts, and pending-save controls. General-user browser cases use mocks; live workflows for every role and every route/persisted-policy combination remain unverified. Do not treat this matrix as a complete authorization certification. Refer to `project/docs/ACCESS-CONTROL.md`, `SECURITY-REVIEW.md`, and the current task trackers for the route-audit and release-evidence gaps.

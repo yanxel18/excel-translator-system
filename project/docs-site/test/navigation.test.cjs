@@ -25,6 +25,25 @@ for (const locale of ["en", "ja"]) {
     assert.doesNotMatch(anchor, /<svg\b[^>]*\baria-label=/);
   });
 
+  test(`${locale} docs use the translation-system mark in the navbar and favicon`, () => {
+    const localeDirectory = locale === "ja" ? "ja" : "";
+    const html = fs.readFileSync(
+      path.join(__dirname, "..", "build", localeDirectory, "docs", "index.html"),
+      "utf8",
+    );
+    const localePrefix = locale === "ja" ? "/ja" : "";
+    const markUrl = `/excel-convert-docs${localePrefix}/img/translation-system-mark.svg`;
+    const references = [...html.matchAll(/(href|src)="([^"]*translation-system-mark\.svg)"/g)]
+      .map(([, attribute, url]) => ({attribute, url}));
+    assert.ok(references.some(({attribute}) => attribute === "href"), "favicon should use the translation mark");
+    assert.ok(references.some(({attribute}) => attribute === "src"), "navbar should use the translation mark");
+    assert.ok(references.every(({url}) => url === markUrl), "brand asset URL should use the locale base path");
+    assert.ok(
+      fs.existsSync(path.join(__dirname, "..", "build", localeDirectory, "img", "translation-system-mark.svg")),
+      "the translation mark should be copied to the build",
+    );
+  });
+
   test(`${locale} database and BOM references are built and linked`, () => {
     const localeDirectory = locale === "ja" ? "ja" : "";
     const localePrefix = locale === "ja" ? "/ja" : "";

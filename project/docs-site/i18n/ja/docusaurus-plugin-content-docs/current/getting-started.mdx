@@ -7,7 +7,7 @@ description: 新しい Excel Translator 環境を設定し、最初の管理者�
 
 ## 事前準備
 
-Node.js 22 以降、npm、PostgreSQL、および設定したモデルを利用できる Ollama サービスを準備します。`project/apps/api/.env.example` を `project/apps/api/.env` にコピーし、ネイティブのデータベース URL と十分に強い JWT シークレットを設定してください。ブラウザーの設定は `project/apps/web/.env` に記載します。ルートの `.env` は任意の Compose デプロイ用です。シークレットをソース管理に含めないでください。
+Node.js 22 以降、npm、PostgreSQL、および設定したモデルを利用できる Ollama または OpenAI 互換サービスを準備します。`project/apps/api/.env.example` を `project/apps/api/.env` にコピーし、ネイティブのデータベース URL と十分に強い JWT シークレットを設定してください。Basalt の設定は[ローカル開発とデプロイ](reference/development-and-deployment)を参照してください。ブラウザーの設定は `project/apps/web/.env` に記載します。ルートの `.env` は任意の Compose デプロイ用です。シークレットをソース管理に含めないでください。
 
 ネイティブ PostgreSQL クラスターを初期化し、固定バージョンの ibisOffice Web ファイルを `.local` に配置した後、リポジトリルートで `npm run dev` を実行します。PostgreSQL、Nest API の監視モード、Vite、ibisOffice を Docker なしで起動します。インストール、データベース移行、環境変数はルート README に記載しています。ドキュメントの両言語を起動するには、別のターミナルで `npm run docs:dev` を実行します。
 
@@ -32,7 +32,7 @@ POSIX ではシークレットファイルの権限は所有者のみに制限�
     <img src="/excel-convert-docs/img/user-guide-sign-in.png" alt="注釈付きサインイン画面。番号は言語選択、ユーザー名とパスワード、サインイン、パスワード再設定を示します。" loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-sign-in-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>英語 UI、ドキュメント用の合成データです。画像を選ぶと拡大表示できます。1: 言語、2: ユーザー名、3: パスワード、4: サインイン、5: パスワード再設定。</figcaption>
+  <figcaption>英語 UI とサンプルのアカウント情報です。画像を選ぶと拡大表示できます。1: 言語、2: ユーザー名、3: パスワード、4: サインイン、5: パスワード再設定。</figcaption>
 </figure>
 
 - **ローカル:** アプリケーションがローカルのユーザー名とパスワードを確認します。
@@ -40,6 +40,14 @@ POSIX ではシークレットファイルの権限は所有者のみに制限�
 - **ハイブリッド:** 有効なローカルまたは OIDC の方法で認証します。パスワード再設定メールを利用できるのはローカルパスワードのアカウントだけです。
 
 メール再設定と SMTP の条件は[システム設定](user-guide/system-settings)を参照してください。
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-password-recovery.png">
+    <img src="/excel-convert-docs/img/user-guide-password-recovery.png" alt="メールアドレス入力、送信、サインイン画面へ戻る操作に番号を付けたパスワード再設定画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-password-recovery-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: アカウントのメールアドレスを入力、2: 再設定リンクを依頼、3: サインイン画面に戻る。対象アカウントの有無にかかわらず同じ確認メッセージが表示されます。</figcaption>
+</figure>
 
 ```mermaid
 flowchart TD

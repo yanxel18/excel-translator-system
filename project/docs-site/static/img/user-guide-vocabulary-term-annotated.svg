@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-vocabulary-term</title>
+  <desc id="description">1: Source term; 2: Translation; 3: Cancel; 4: Add term</desc>
+  <image href="user-guide-vocabulary-term.png" width="1600" height="1000" />
+  <rect data-number="1" x="598" y="454" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="598" y="531" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="3" x="738" y="583" width="124" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="4" x="878" y="583" width="124" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="578" cy="434" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="440" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="578" cy="511" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="517" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <g><circle cx="718" cy="635" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="718" y="641" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">3</text></g>
+  <g><circle cx="1022" cy="563" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1022" y="569" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">4</text></g>
+</svg>
