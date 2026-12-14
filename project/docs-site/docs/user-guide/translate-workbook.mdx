@@ -5,47 +5,77 @@ description: Upload an XLSX workbook, choose sheets and languages, and start or 
 
 # Translate a workbook
 
-All signed-in roles can create translation jobs by default, but an administrator can disable that capability for a role. Each job and its source/output files remain private to the user who created it. The app accepts `.xlsx` files; the upload-size limit shown on the page is configured by an administrator.
+Use **Translate File** to turn an XLSX bill of materials (BOM), work instruction, or quality checklist into a translated workbook. Job creation is enabled for all roles by default, but an administrator can change the access policy. Only the person who creates a job can access its files, even if another user is an administrator. The page shows the current upload-size limit.
+
+## Sign in and navigate
+
+For local sign-in, choose the interface **Language**, enter **Username** and **Password**, and select **Sign in**. **Forgot password?** opens email recovery when local sign-in is available; see [Password recovery](./system-settings#password-recovery). A hybrid installation also offers **Continue with Keycloak**; a Keycloak-only installation shows that button instead of the local password fields. If sign-in settings cannot load, use **Retry**. An expired session requires signing in again.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-sign-in.png">
+    <img src="/excel-convert-docs/img/user-guide-sign-in.png" alt="Local sign-in screen with numbered language, username, password, sign-in, and password-recovery controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-sign-in-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English local sign-in screen with documentation data; the Keycloak-only screen is not pictured. 1: language; 2: username; 3: password; 4: sign in; 5: forgot password.</figcaption>
+</figure>
+
+After signing in, use **Translate File** or the header logo to return to the workspace. The header's navigation toggle opens or hides the sidebar (on narrow screens, it opens a menu). The sidebar also offers **Translation history**, **Changelog**, **System Settings** when permitted, and **Documentation**; the account menu offers **Profile** and **Sign out**. The theme button switches between light and dark; the language menu offers English, Japanese, and Chinese. The notification bell opens personal updates when that capability is enabled.
 
 ## Upload the workbook
 
 1. Open **Translate File** from the left navigation.
-2. Drop an `.xlsx` file into the upload area or select **Browse files**. The filename and size appear after selection. Select **Change file** to choose another workbook.
+2. Drop an `.xlsx` file into the upload area, click the area, or select **Browse files**. For example, choose a BOM with separate parts and quality-check sheets. The filename and size appear after selection. **Change file** clears the selection so you can pick another workbook.
 3. Check the displayed upload limit, then select **Upload workbook**. The app saves a recoverable local copy and uploads it in chunks. Progress reports confirmed bytes, not just bytes sent by the browser.
 4. Wait for workbook validation and upload completion. A successful upload creates a pending job; it does not start translation automatically.
 
-While the upload is active, select **Pause upload** to stop sending additional chunks, **Resume upload** to continue a paused upload, or **Cancel upload** to abandon it. The app checks for a saved upload when the workspace opens. Browser-managed saved files may be evicted unless persistent browser storage is available; heed the warning shown by the app.
+The upload panel reports saving, transfer, validation, connection or capacity waits, and the number of bytes confirmed by the server. **Pause upload** stops further transfer; **Resume upload** continues a paused upload or one that needs attention; **Cancel upload** abandons an unfinished upload. These controls appear only in the relevant states. A completion already confirmed during cancellation may still create a pending job; check the list before trying again. The app checks for a saved upload when the workspace opens and may resume it automatically. If the browser warns that storage is not persistent, retain the source file: the local recovery copy can be evicted. An upload error is separate from a translation-job failure.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-workspace.png">
-    <img src="/excel-convert-docs/img/user-guide-workspace.png" alt="Annotated translation workspace. Numbers identify the upload area, Browse files control, notifications, System Settings, and application language selector." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-workspace.png" alt="Translation workspace with seven numbered callouts for upload, browsing, refresh, history, notifications, settings, and language." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-workspace-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: upload area; 2: browse; 3: notifications; 4: System Settings; 5: language.</figcaption>
+  <figcaption>English interface with documentation data. Select the image to view it at full size. 1: upload area; 2: browse files; 3: refresh ongoing jobs; 4: view all history; 5: notifications; 6: System Settings; 7: language.</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-workspace-file.png">
+    <img src="/excel-convert-docs/img/user-guide-workspace-file.png" alt="Workspace after selecting a workbook, with numbered Change file and Upload workbook controls." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-workspace-file-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>English interface with a selected documentation workbook. 1: change file; 2: upload workbook. The active transfer panel is not pictured.</figcaption>
 </figure>
 
 ## Choose translation settings and start
 
 Open **Settings** for a pending job, or select **Start** to open the same settings dialog. Then:
 
-1. In **Worksheets**, select the sheets to translate. At least one sheet is required.
-2. Choose **Source language** and **Target language**. They must be different.
-3. Optionally choose **Protected vocabulary**. Only groups matching both selected languages are listed. Terms in the selected group are preserved exactly; clear the field to translate without protected terms.
+1. In the searchable **Worksheets** selector, choose at least one sheet. Select just the work-instruction sheet if the parts list must stay in its source language.
+2. Choose different **Source language** and **Target language** values (English, Japanese, or Chinese).
+3. Optionally search **Protected vocabulary** for a visible group with that exact language pair. For a BOM, a group can keep specified part names consistent. Clear the selection to translate without protected terms.
 4. Select **Save settings** to keep the choices and leave the job pending, or **Save and start** to save them and begin translation immediately. **Cancel** closes the dialog without submitting these changes.
 
-The app may clear a previously selected vocabulary group if you change the language pair and the group no longer matches. By default, general users can use compatible vocabulary but cannot edit it. Editing capabilities are configurable, while Base and ownership rules still apply; see [Access control](../reference/access-control).
+Changing the language pair clears an incompatible vocabulary selection. A group must still be visible and compatible when the job starts. By default, general users can select compatible groups but cannot edit them. Access and Base rules are described in [Manage vocabulary](./vocabulary). There is no separate screenshot of the dialog in its error state.
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-translation-settings.png">
     <img src="/excel-convert-docs/img/user-guide-translation-settings.png" alt="Annotated translation settings dialog. Numbers identify worksheet selection, source and target languages, protected vocabulary, and save or start actions." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-translation-settings-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with synthetic documentation data. Select the image to view it at full size. 1: worksheets; 2: source language; 3: target language; 4: protected vocabulary; 5: save or start.</figcaption>
+  <figcaption>1: worksheets; 2: source language; 3: target language; 4: protected vocabulary; 5: save settings; 6: save and start.</figcaption>
 </figure>
 
 ## Monitor, retry, or cancel
 
-The **Ongoing** list shows pending and processing jobs. Use **Refresh** if you need to reload the list. A processing job displays a progress bar when the API reports progress; select **Cancel** to request cancellation. A failed job displays its error and a **Retry** action. Retry the failed job after correcting any reported workbook or service issue. Completed jobs provide preview and download actions; see [Translation history](./translation-history) for search and deletion.
+**Ongoing** lists pending and processing jobs; **Refresh** reloads them. **Settings** or **Start** on a pending job opens the settings dialog; **Save and start** moves it to processing. During processing, a spinner or progress bar appears, and **Cancel** requests cancellation. A failed job has an error and **Retry** action; retry starts that failed job again after the cause has been addressed. Cancelled jobs cannot be retried from this action. **Recent translations** shows up to five finished, failed, or cancelled jobs; **View all** opens [Translation history](./translation-history). Completed rows offer **View** (translated preview) and **Download**; preview requires the optional spreadsheet service. Job status can be pending → processing → completed, failed, or cancelled; an API restart can mark an in-progress job failed and eligible for retry. Starting or retrying may be refused while the configured processing capacity is full.
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-workspace-job.png">
+    <img src="/excel-convert-docs/img/user-guide-workspace-job.png" alt="Pending workbook with numbered Settings and Start buttons." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-workspace-job-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>Pending example workbook: 1: settings; 2: start.</figcaption>
+</figure>
 
 ## Common errors and recovery
 
@@ -57,6 +87,7 @@ The **Ongoing** list shows pending and processing jobs. Use **Refresh** if you n
 - **Translation settings cannot be saved:** select at least one worksheet, choose different source and target languages, and clear any vocabulary group incompatible with the selected pair.
 - **Translation failed:** read the error shown on the job, select **Retry** after addressing the cause, or keep the source file and contact the administrator if the error persists.
 - **The completed file is missing:** verify the signed-in account and job status. Administrators cannot retrieve another user's job output by role alone.
+- **Workspace actions are missing:** an administrator may have disabled job creation or job access for your role. The absence of an action is not evidence that the file has been deleted.
 
 ```mermaid
 flowchart TD
@@ -77,4 +108,4 @@ flowchart TD
   K -->|Completed| M[Preview or download translated workbook]
 ```
 
-The images show the workspace and settings controls; they do not represent a live account or workbook. Upload interruptions, retries, and cancellation are described in the steps above and the flow diagram.
+Screenshots show the English interface with example workbook and account names. Transfer, failure, and cancellation states are not pictured; follow the on-screen status and error text.

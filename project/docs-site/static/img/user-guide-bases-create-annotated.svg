@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-bases-create</title>
+  <desc id="description">1: Base acronym; 2: Cancel; 3: Save</desc>
+  <image href="user-guide-bases-create.png" width="1600" height="1000" />
+  <rect data-number="1" x="598" y="492" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="738" y="544" width="124" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="3" x="878" y="544" width="124" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="578" cy="472" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="478" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="718" cy="596" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="718" y="602" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <g><circle cx="1022" cy="524" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1022" y="530" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">3</text></g>
+</svg>

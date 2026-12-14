@@ -1,6 +1,6 @@
 # Backend
 
-The NestJS API authenticates users, manages translation jobs and exposes REST and GraphQL endpoints. Prisma stores metadata in PostgreSQL; workbook files live in `DATA_DIR`. The API sends extracted text to Ollama and patches the translated workbook. See `src/modules` and `prisma/schema.prisma` for implementation details.
+The NestJS API authenticates users, manages translation jobs and exposes REST and GraphQL endpoints. Prisma stores metadata in PostgreSQL; workbook files live in `DATA_DIR`. The API sends extracted text to Ollama by default, or to an OpenAI-compatible local server, then patches the translated workbook. See `src/modules` and `prisma/schema.prisma` for implementation details.
 
 ## Local development
 
@@ -34,6 +34,8 @@ OLLAMA_MODEL=gemma4:latest
 ```
 
 These values are examples for local development, not deployment secrets. The API's `npm run dev` starts watch mode. The health endpoint is `http://localhost:3000/excel-convert` and GraphQL is at `/excel-convert/graphql`. On an empty database, use the one-time setup secret and the setup screen to create the first administrator; environment variables do not create an account on login. `ADMIN_USERNAMES` is an optional legacy-role fallback, not the initial password. See the [installation guide](../../docs/DEPLOYMENT.md#first-installation-and-account-access).
+
+For Basalt or another OpenAI-compatible server, use `TRANSLATION_PROVIDER=openai`, `OPENAI_BASE_URL=http://127.0.0.1:8080/v1`, and the model ID returned by `/v1/models` as `OPENAI_MODEL` (locally `qwen4-35b-a3b-nvfp4`). `AI_API_KEY` is optional if the server accepts requests without one; if required, keep the key only in the ignored environment file. In Docker, use `http://host.docker.internal:8080/v1` instead of container-local `127.0.0.1` and ensure the server is reachable from the API container. If Basalt rejects that host name, allow it in Basalt or use the current permitted Docker host IP. Leave `TRANSLATION_PROVIDER` unset or set it to `ollama` to retain the original Ollama request format. Restart the API after changing these values.
 
 ## Workbook preview parser
 

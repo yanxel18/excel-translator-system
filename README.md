@@ -54,6 +54,8 @@ WEB_ORIGIN=http://localhost:5173
 
 Use unique secrets for deployment and a URL-safe database password. Ollama must be reachable from the API container; Vite URLs must be reachable from the browser.
 
+For an OpenAI-compatible local translation service instead of Ollama, set `TRANSLATION_PROVIDER=openai`, `OPENAI_BASE_URL=http://host.docker.internal:8080/v1`, and `OPENAI_MODEL` to the ID reported by the server's `/v1/models` endpoint. The local Basalt server reports `qwen4-35b-a3b-nvfp4`. Set `AI_API_KEY` only when authentication is required. The server must accept connections from the API container; `localhost` inside a container is not the Docker host. If Basalt rejects `host.docker.internal` with HTTP 403, configure that host in Basalt's allowed-host settings or use its permitted Docker host IP; check the current address because it can change. Native development uses `OPENAI_BASE_URL=http://127.0.0.1:8080/v1` in `project/apps/api/.env`.
+
 ```sh
 docker compose up --build -d                           # database, API, web
 docker compose --profile preview up --build -d         # include preview

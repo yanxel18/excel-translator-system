@@ -1,26 +1,33 @@
 ---
 title: ローカル開発とデプロイ経路
-description: ネイティブ開発サービスの起動方法と同一オリジンのサブパスを説明します。
+description: ネイティブ開発、任意の Compose デプロイ、経路契約、復旧時の注意。
 ---
 
 # ローカル開発とデプロイ経路
 
-このリポジトリのローカル開発では、各サービスをホスト上のプロセスとして起動します。ルート README に従ってインストールと環境設定を済ませた後、リポジトリルートで `npm run dev` を実行します。PostgreSQL、Nest API の監視モード、Vite、ibisOffice を起動します。ドキュメントサーバーは別途 `npm run docs:dev` で起動します。
+翻訳・用語集・ブック処理の開発にはネイティブ構成を使用します。用意されている Compose 設定は**任意のコンテナ配備**用であり、同じデータベースに接続する第2の開発スタックではありません。以下のコマンドだけで、本番環境への公開が承認されたことにはなりません。
 
-このチェックアウトの開発環境では `docker compose up --build -d` を使いません。ネイティブ起動や移行時に、保持している Docker データベースボリュームを削除しないでください。起動したプロジェクトプロセスは、そのプロセスを起動したターミナルで管理します。同じ PostgreSQL クラスターに対する2つ目の管理プロセスは、最初のプロセスを停止せずに失敗します。
+## ネイティブ環境の準備
+
+1. Node.js 22 以降を使用し、リポジトリルート、`project/apps/api`、`project/apps/web`、`project/docs-site` のそれぞれで `npm ci` を実行します。ネイティブ PostgreSQL 16 のクラスターを用意します。`.local` の配置と `PG_BIN`・`PG_DATA` の変更方法はルート README を参照してください。既存のクラスターを初期化し直さないでください。
+2. `project/apps/api/.env.example` を基に `project/apps/api/.env` を設定します。ループバックの `DATABASE_URL`、`API_BIND_HOST=127.0.0.1`、`BASE_PATH=/excel-convert`、秘密の `JWT_SECRET` が必要です。標準の Ollama を使う場合はホストから到達できる `OLLAMA_URL` と取得済みの `OLLAMA_MODEL`（例: `gemma4:latest`）を設定します。ローカル Basalt を使う場合は `TRANSLATION_PROVIDER=openai`、`OPENAI_BASE_URL=http://127.0.0.1:8080/v1`、`OPENAI_MODEL=qwen4-35b-a3b-nvfp4` を設定します（モデル ID は `/v1/models` で確認）。ローカルサーバーが認証不要ならキーは不要です。移行時も既存の DB 認証情報と SMTP 暗号化鍵を保管してください。
+3. `project/apps/web/.env` に `VITE_API_URL=/api`、`VITE_PREVIEW_URL=/preview/`、`VITE_BASE_PATH=/excel-convert/` を設定します。ルート README のハッシュ検証と配置手順に従い、固定版 ibisOffice Web と `bridge.html` を非公開の `.local/ibis` に置き、上流の通知文書を保持します。
+4. リポジトリルートで `npm run dev` を実行します。管理プロセスが PostgreSQL を待機し、Prisma マイグレーションを適用した後、Nest API の監視モード、Vite、ibisOffice の静的プレビューを起動します。英日ドキュメントは別ターミナルで `npm run docs:dev` を実行します。元のターミナルを維持し、終了時にはそこで Ctrl+C を使用します。
+
+実行バイナリ、DB、バックアップ、プレビューアセットは git の対象外となる `.local` に保管します。認証情報、モデルデータ、ブック、初期設定用シークレットはコミットしないでください。同じクラスターへの第2の起動は拒否されます。ネイティブ API と Compose API を同じデータベースへ同時接続しないでください。API のジョブ処理にも PostgreSQL の単一インスタンス用ロックが必要です。
 
 ## ローカルの経路
 
 | ブラウザーの経路 | サービス |
 |---|---|
 | `http://localhost:5173/excel-convert/` | Vite から配信するアプリ |
-| `http://localhost:5173/api/` | API の `/excel-convert` ベースパスへの Vite プロキシ |
+| `http://localhost:5173/api/` | 同一オリジンの Vite API プロキシ。上流は `/excel-convert` を使用 |
 | `http://localhost:5173/preview/` | ibisOffice ブックプレビュー |
 | `http://localhost:5173/excel-convert-docs/docs/` | 英語 Docusaurus ガイド |
 | `http://localhost:5173/excel-convert-docs/ja/docs/` | 日本語 Docusaurus ガイド |
-| `http://127.0.0.1:3000/excel-convert` | API ヘルスエンドポイント |
+| `http://127.0.0.1:3000/excel-convert` | API に直接アクセスするヘルスエンドポイント |
 
-アプリケーションデータは PostgreSQL に保存し、翻訳には設定済み Ollama サービスを使用します。Vite オリジンが、ブラウザーからの要求をアプリ、API、プレビュー、ドキュメントの経路に振り分けます。ここに記載したのはローカル開発用の経路であり、公開デプロイではありません。
+開発用プロキシには `API_PROXY_TARGET`、`API_BASE_PATH`、`PREVIEW_PROXY_TARGET` の変更設定もあります。ブラウザーの `/api/` は別の API ではなく、Vite が設定済み `BASE_PATH` に書き換える経路です。Docusaurus は `npm run docs:dev` により `127.0.0.1:3001` で別途非公開配信されます。上記はローカル開発用であり、公開環境のアドレスではありません。
 
 ```mermaid
 flowchart LR
@@ -28,7 +35,7 @@ flowchart LR
   D --> A[Nest API 監視モード]
   D --> V[localhost:5173 の Vite]
   D --> I[ibisOffice プレビュー]
-  O[設定済み Ollama] --> A
+  A --> O[設定済みモデルサーバー]
   A <--> P
   B[ブラウザー] -->|/excel-convert/| V
   B -->|/api/| V
@@ -40,16 +47,18 @@ flowchart LR
   V --> R
 ```
 
-## 起動と復旧の確認
+## 初期利用と日常の確認
 
-1. Node.js、PostgreSQL、環境ファイル、Ollama、固定版 ibisOffice アセットについてルート README に従います。認証情報はローカルの環境ファイルに保管し、コミットしないでください。
-2. リポジトリルートで `npm run dev` を実行します。起動元ターミナルを開いたままにし、終了時はそこで Ctrl+C を使用します。
-3. 別のターミナルで `npm run docs:dev` を実行します。
-4. ポート5173の `/excel-convert/` を開き、ポート3000の API ヘルスエンドポイントを確認します。起動時の問題は、起動元ターミナルのサービス出力を確認してください。
-5. API が PostgreSQL に接続できない場合は、ネイティブクラスターと設定済みデータベース URL を確認します。プレビューが利用できない場合は ibisOffice の起動出力とローカルアセットを確認します。復旧のために2つ目のスタックを起動したり、データを削除したりしないでください。
+アプリを開き、API のヘルスエンドポイントを確認します。ユーザーのいない新規 DB では、**API ホスト上**の一度限りの初期設定用シークレット（Windows: `$env:TEMP\translator-initial-secret`、Linux: `/tmp/translator-initial-secret`）を取得し、初期設定画面で最初の Base と管理者を作ります。完了前の API 再起動ではシークレットが更新され、設定完了時には失効します。ファイルへのアクセスを制限し、チケットやスクリーンショットに含めないでください。既存ユーザーのいる環境では初期設定をスキップします。
 
-## ホスティング範囲
+API、DB、Ollama、プレビューが使えない場合は、起動元ターミナルの出力を確認します。`npm run docs:build` は英日両言語をビルドし、`npm run docs:typecheck` はサービスを起動せずドキュメントを型検査します。Vite の環境値を変えたら Web 成果物を再ビルドします。外部モデルは別途取得する必要があります。現行 API の管理者設定でアップロード上限は 1～200 MB（実装上は 1 MB を 1 MiB として計算）ですが、アーカイブ検査や入口の制限も受けます。同時翻訳の保存済み設定は 1～5 件です。処理枠が満杯の場合、開始要求は順番待ちせず競合になります。API 再起動で中断したジョブは失敗扱いとなり、所有者が再試行できます。
 
-将来のホスティングでは `/excel-convert/`、`/api/`、`/preview/`、`/excel-convert-docs/` の各経路、認証ヘッダー、アップロードのストリーミング、ダウンロードヘッダーを維持してください。静的アセットもビルド時のプレフィックスで配信する必要があります。アプリとプレビューは認証済みテイルネット内に限定してください。この設定に公開転送や Funnel 経路はありません。
+## 任意の Compose 配備と永続データ
 
-Traefik と本番デプロイは対象外です。このページは検証済みのネイティブ開発手順と経路契約を説明しており、本番デプロイ手順ではありません。サービスを公開する前に、リポジトリのデプロイ文書を参照して承認済みの設計を用意してください。
+別のコンテナ配備を行う場合は、ルートの `.env.example` を基に `.env` へ固有の DB/JWT シークレット、`WEB_ORIGIN`、**API コンテナから到達可能な** `OLLAMA_URL` を設定します。Basalt を使う場合は `TRANSLATION_PROVIDER=openai`、コンテナから到達できる `OPENAI_BASE_URL=http://host.docker.internal:8080/v1`、API が返すモデル ID を `OPENAI_MODEL` に設定します。認証が必要な場合のみ `AI_API_KEY` を設定します。`docker compose up --build -d` は PostgreSQL、API、Web を起動し、`docker compose --profile preview up --build -d` は ibisOffice も追加します。API はリクエスト受付前にマイグレーションを適用します。Compose の公開ポートはループバックに接続し、`postgres-data`（DB）、`api-data`（ブック）、任意の Tailscale プロファイルに用いる `tailscale-state`（ノード識別情報）に状態を保持します。この Compose 構成にドキュメントサーバーは含まれません。コンテナ版とネイティブ版の API で DB を共有したり、API を 2 台以上に増やしたりしないでください。
+
+更新・移行前に DB とブック保存領域を**組で**バックアップします。`pg_dump` は `DATA_DIR` をコピーしません。旧 Docker DB をネイティブクラスターへ移す場合は、保護されたバックアップを保持し、復元とテーブル件数を確認してから接続先を切り替えてください。`docker compose down` は名前付きボリュームを残します。復旧のために削除しないでください。保存済み SMTP 認証情報を読むには `SMTP_ENCRYPTION_KEY` を保持する必要があります。古い DB バックアップを復元するとトークン失効記録が消える場合があるため、再公開前に `project/docs/DEPLOYMENT.md` の JWT・セッション復旧手順に従ってください。
+
+## ホスティング境界
+
+将来の非公開入口では、アプリの `/excel-convert/`、正しい API ベースパスへ書き換える `/api/`、任意のプレビュー用 `/preview/`、別配信のドキュメント用 `/excel-convert-docs/` を維持します。認証ヘッダーとアップロードのストリーミング、ダウンロードヘッダーを維持し、静的アセットをビルド時のプレフィックスで配信してください。プレビューには WebGPU と HTTPS または localhost が必要です。任意の Tailscale プロファイルは認証済み tailnet からのアクセスに利用できますが、Funnel や公開ポート転送は設定・承認されていません。このリポジトリに Traefik の本番設定はありません。公開前に `project/docs/DEPLOYMENT.md` を確認し、承認済みの配備・復旧計画とテストを用意してください。

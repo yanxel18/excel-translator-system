@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const buildRoot = path.resolve("project", "docs-site", "build");
 const basePath = "/excel-convert-docs/";
 const guides = [
+  "",
   "getting-started",
   "user-guide/translate-workbook",
   "user-guide/translation-history",
@@ -13,6 +14,39 @@ const guides = [
   "user-guide/profile",
   "user-guide/notifications",
 ];
+
+test("numbered screenshot borders and markers do not overlap", () => {
+  const imageRoot = path.resolve("project", "docs-site", "static", "img");
+  const overlays = readdirSync(imageRoot).filter((name) =>
+    name.startsWith("user-guide-") && name.endsWith("-annotated.svg"),
+  );
+  expect(overlays.length).toBeGreaterThan(0);
+  const overlaps = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number },
+    gap: number,
+  ) => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x &&
+    a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
+  for (const name of overlays) {
+    const svg = readFileSync(path.join(imageRoot, name), "utf8");
+    const borders = [...svg.matchAll(/<rect data-number="\d+" x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)]
+      .map(([, x, y, width, height]) => ({
+        x: Number(x), y: Number(y), width: Number(width), height: Number(height),
+      }));
+    const markers = [...svg.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="15"/g)]
+      .map(([, x, y]) => ({ x: Number(x) - 15, y: Number(y) - 15, width: 30, height: 30 }));
+    expect(borders.length, name).toBeGreaterThan(0);
+    expect(markers.length, name).toBe(borders.length);
+    for (let i = 0; i < borders.length; i++) {
+      for (let j = i + 1; j < borders.length; j++)
+        expect(overlaps(borders[i], borders[j], 2), `${name}: borders ${i + 1}/${j + 1}`).toBe(false);
+      for (let j = 0; j < markers.length; j++)
+        expect(overlaps(borders[i], markers[j], 1), `${name}: border ${i + 1}/marker ${j + 1}`).toBe(false);
+      for (let j = i + 1; j < markers.length; j++)
+        expect(overlaps(markers[i], markers[j], 3), `${name}: markers ${i + 1}/${j + 1}`).toBe(false);
+    }
+  }
+});
 
 for (const [locale, viewport] of [
   ["en", { width: 1280, height: 800 }],
@@ -81,6 +115,13 @@ for (const [locale, viewport] of [
         if (!imageBox || !overlayBox) throw new Error(`Screenshot is not visible: ${guide}`);
         expect(imageBox.x, guide).toBeGreaterThanOrEqual(0);
         expect(imageBox.x + imageBox.width, guide).toBeLessThanOrEqual(viewport.width + 1);
+        const figureBox = await figures.nth(index).boundingBox();
+        expect(figureBox, guide).not.toBeNull();
+        if (!figureBox) throw new Error(`Figure is not visible: ${guide}`);
+        expect(
+          Math.abs(imageBox.x + imageBox.width / 2 - (figureBox.x + figureBox.width / 2)),
+          `${guide}: screenshot centered within its figure`,
+        ).toBeLessThan(2);
         for (const dimension of ["x", "y", "width", "height"] as const) {
           expect(Math.abs(imageBox[dimension] - overlayBox[dimension]), `${guide}: ${dimension}`).toBeLessThan(1);
         }

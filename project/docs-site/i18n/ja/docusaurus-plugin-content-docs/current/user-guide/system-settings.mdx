@@ -5,40 +5,152 @@ description: ユーザー、Base、認証、ファイル処理、通知、メー
 
 # システム設定
 
-アクセスレベルの表、権限説明、操作、保存結果は英語、日本語、中国語に対応します。サイドバー下部でアプリの言語を切り替えても、未保存のチェック状態は保持されます。
-
-左側のメニューから **システム設定** を開きます。管理者はシステム設定の各項目を管理できます。用語集は[アクセス制御](../reference/access-control)に記載した現在のロール規則に従います。設定は項目ごとに保存します。保存前に別の項目へ移動すると、未保存の変更が失われることがあります。
+サイドバーの**システム設定**を開きます。表示される項目は権限によって異なります。既定では管理者が設定を管理し、モデレーターは対象となる用語集を管理でき、一般ユーザーは用語集を閲覧できます。権限が変更されても、**アクセスレベル**を変更できるのは管理者だけです。項目を切り替える前に保存してください。
 
 ## 項目と利用できるロール
 
 | 項目 | 操作 | 利用者 |
 |---|---|---|
-| ユーザー | アカウント作成・編集、Base とロールの割り当て | 管理者 |
-| アクセスレベル | ロール別権限と用語集共有範囲の設定 | 管理者 |
-| Base | Base の作成・管理と割り当て | 管理者 |
-| 認証 | ローカルおよび OIDC サインインの設定 | 管理者 |
-| ファイルと処理 | アップロード上限と同時翻訳数の設定 | 管理者 |
-| メンテナンス通知 | サインイン中ユーザーに表示する通知の予約・無効化 | 管理者 |
-| メール設定 | SMTP、言語別の再設定メール、テスト送信 | 管理者 |
-| 用語集 | 用語集グループと用語の閲覧・管理 | ロールと Base の規則による |
+| ユーザー | 作成・閲覧・編集・有効化、Base の割り当て、対象アカウントのローカルパスワード再設定 | ユーザーと拠点の管理権限 |
+| アクセスレベル | ロール別権限と Base 間の用語集共有 | システム設定権限を持つ管理者 |
+| Base | 作成、名称変更、未割当の Base の削除 | ユーザーと拠点の管理権限 |
+| 認証 | ローカル、Keycloak、併用の認証設定 | システム設定権限 |
+| ファイルと処理 | アップロード上限と同時翻訳数 | システム設定権限 |
+| メンテナンス通知 | 情報提供用の通知を予約 | システム設定権限 |
+| メール設定 | 再設定メール、言語別本文、テスト送信 | システム設定権限 |
+| 用語集 | グループと用語の閲覧・管理 | 用語集権限と Base の規則 |
+
+## ユーザーと Base を管理する
+
+**ユーザー**では**ユーザーまたは拠点を検索**に入力し、**検索**または Enter キーで絞り込みます。**検索をクリア**で解除できます。ユーザー名、氏名、メール、Base、有効状態の見出しで並べ替え、**表示件数**（10～50件）とページ番号で移動します。行の**有効**スイッチはアクセス状態をすぐに更新し、結果が通知されます。**表示**はユーザー詳細を開き、**拠点を変更**は検索可能な Base 選択ダイアログを開きます。対象の Base を選んで**保存**するか、**キャンセル**で取り消します。
+
+**ユーザーを作成**のダイアログには、必須の**ユーザー名**、**氏名**、**メールアドレス**、**Base**、**パスワード**（12～128文字）があります。**保存**または**キャンセル**を選びます。**表示**から開く詳細ではユーザー名、氏名、任意のメールアドレス、検索・解除できる Base、**アクセスレベル**（管理者・モデレーター・一般ユーザー）、**有効**を変更できます。**変更を保存**で反映され、Base の変更も保存時に有効になります。**ユーザーに戻る**で一覧へ戻ります。ローカルパスワードのあるアカウントでは**ローカルパスワードを再設定**を選び、新しいパスワードと確認を入力して**パスワードを再設定**します。そのユーザーは再サインインが必要です。ID プロバイダー専用アカウントには再設定操作の代わりに案内が表示されます。現在のパスワードは表示されません。
+
+**拠点**では名前・略称を検索して**検索**を押し、Base の列見出しやページ・件数で一覧を操作します。**拠点を作成**で**拠点名（略称）**を入力し**保存**します。略称は32文字以内の半角英数字、アンダースコア、ハイフンを使用します。**編集**も同じ欄を開きます。**削除**は略称付きの確認ダイアログが開き、**キャンセル**で保持、**削除**で実行します。ただしユーザーが所属する Base は削除できません。部品表の名称ではなく、製造拠点の識別子などを使ってください。
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users.png">
+    <img src="/excel-convert-docs/img/user-guide-users.png" alt="ユーザー作成、検索、表示件数に番号を付けたユーザー一覧。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: ユーザーを作成、2: 検索、3: 表示件数。アカウント名はサンプルです。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-create.png">
+    <img src="/excel-convert-docs/img/user-guide-users-create.png" alt="入力欄と保存操作を6つの番号で示したユーザー作成ダイアログ。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-create-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: ユーザー名、2: 氏名、3: メール、4: Base、5: パスワード、6: 保存。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-assign.png">
+    <img src="/excel-convert-docs/img/user-guide-users-assign.png" alt="Base の選択、キャンセル、保存に番号を付けた拠点変更画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-assign-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: Base、2: キャンセル、3: 保存。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases.png">
+    <img src="/excel-convert-docs/img/user-guide-bases.png" alt="拠点作成、検索、表示件数に番号を付けた一覧画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: 拠点を作成、2: 検索、3: 表示件数。拠点名はサンプルです。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-create.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-create.png" alt="拠点の略称、キャンセル、保存に番号を付けたダイアログ。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-create-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: 拠点の略称、2: キャンセル、3: 保存。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-detail.png">
+    <img src="/excel-convert-docs/img/user-guide-users-detail.png" alt="ユーザー名、アクセスレベル、変更の保存に番号を付けたユーザー詳細画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-detail-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: ユーザー名、2: アクセスレベル、3: 変更を保存。アカウント名はサンプルです。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-users-reset-password.png">
+    <img src="/excel-convert-docs/img/user-guide-users-reset-password.png" alt="新しいパスワード、確認、キャンセル、パスワード再設定に番号を付けたダイアログ。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-users-reset-password-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: 新しいパスワード、2: 新しいパスワードの確認、3: キャンセル、4: パスワードを再設定。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-edit.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-edit.png" alt="拠点の略称、キャンセル、保存に番号を付けた編集ダイアログ。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-edit-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: 拠点の略称、2: キャンセル、3: 保存。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-bases-delete.png">
+    <img src="/excel-convert-docs/img/user-guide-bases-delete.png" alt="キャンセルと削除に番号を付けた拠点削除の確認ダイアログ。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-bases-delete-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: キャンセル、2: 削除。拠点名はサンプルです。</figcaption>
+</figure>
 
 ## アクセスレベルを設定する
 
-**アクセスレベル**を開き、各権限の説明を確認して、ロールごとのチェックボックスを選択または解除します。**拠点間で用語集を共有** で、管理者以外が自分の Base の外にある用語集を閲覧できるかを設定します。**アクセス設定を保存** を選ぶとポリシーバージョンが保存され、監査記録が作られます。初期値、グループ所有権、Base の規則は[アクセス制御](../reference/access-control)を参照してください。
+権限の表と操作は日本語・英語・中国語に対応し、パネルを開いたままサイドバーで言語を変えても未保存のチェック状態は保持されます。**アクセスレベル**で権限の説明を読み、管理者・モデレーター・一般ユーザーの列を選択または解除します。対象はジョブ作成・閲覧、用語集の閲覧・作成・編集、ユーザーと Base の管理、システム設定、自分のプロフィール、通知です。**拠点間で用語集を共有**は管理者以外の閲覧範囲を設定します。編集権限は広がらず、モデレーターには管理者所有のグループも表示されません。**アクセス設定を保存**で反映します。初期値と Base の境界は[アクセス制御](../reference/access-control)を参照してください。
 
-管理者の **ユーザーと拠点を管理** と **システム設定を変更** 権限は必須で、解除できません。最後の管理者がアクセスを復旧できる経路を維持するため、API もそのような変更を拒否します。バージョン競合が表示されたら、アクセスレベル画面を再読み込みし、最新ポリシーに変更を再適用して保存してください。ポリシーはアプリのメニューと操作に反映され、API も権限を確認します。ジョブ所有者と用語集の所有者・Base の規則は引き続き適用されます。
+管理者の**ユーザーと拠点を管理**、**システム設定を変更**は解除できません。他の人が先にポリシーを保存した場合はパネルを再読み込みし、最新の値に変更を適用し直します。メニューや操作の表示に加え、サーバーも権限を確認します。ジョブの所有権や用語集の Base 制限はそのままです。画像には保存結果や競合メッセージは写っていません。
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-access-levels.png">
-    <img src="/excel-convert-docs/img/user-guide-access-levels.png" alt="注釈付きアクセスレベル画面。番号は Base 間の用語集共有、権限の説明、ロール別チェックボックスを示します。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-access-levels.png" alt="用語集共有と保存操作に番号を付けたアクセスレベル画面。" loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-access-levels-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>英語 UI、合成管理者とポリシーを使用しています。画像を選ぶと拡大表示できます。1: 用語集共有、2: 権限の説明、3: 管理者・モデレーター・一般ユーザー列。</figcaption>
+  <figcaption>1: 用語集共有、2: アクセス設定を保存。</figcaption>
+</figure>
+
+## 認証 {#authentication}
+
+**認証**では、パスワード認証の **LOCAL**、Keycloak のみの **OIDC**、両方を使う **HYBRID** を選択します。OIDC のみに変更する前に、管理者が ID プロバイダーでサインインできることを確認してください。必要な **Keycloak server URL**、**Realm**、**Client ID**、**Issuer URL**、任意の **Required group** を入力し、**認証設定を保存**します。変更は新しいサインインに適用されます。読み込み失敗時は**再試行**し、入力エラーがあれば修正して保存します。
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-authentication.png">
+    <img src="/excel-convert-docs/img/user-guide-authentication.png" alt="保存操作に番号を付けた認証設定画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-authentication-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: 認証設定を保存。接続情報は非表示です。</figcaption>
+</figure>
+
+## ファイルと処理、メンテナンス
+
+**ファイルと処理**では、最大ブックサイズを1～200 MB、同時翻訳数を1～5の整数で設定し、**ファイル設定を保存**します。変更は新たなジョブの受付に適用され、処理中の翻訳は中断しません。大きな部品表を扱う場合は、デプロイ環境の上限も確認してください。
+
+**メンテナンス通知**ではブラウザーのタイムゾーンを確認し、有効化して開始・終了日時を入力します。終了は開始より後に設定し、**メンテナンス予定を保存**します。夏時間の切替により存在しない、または曖昧な時刻は受け付けません。通知は情報表示であり、翻訳を停止しません。読み込み失敗時は**メンテナンス予定を再読み込み**します。
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-files-processing.png">
+    <img src="/excel-convert-docs/img/user-guide-files-processing.png" alt="保存操作に番号を付けたファイルと処理の設定画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-files-processing-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: ファイル設定を保存。</figcaption>
+</figure>
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-maintenance.png">
+    <img src="/excel-convert-docs/img/user-guide-maintenance.png" alt="保存操作に番号を付けたメンテナンス通知画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-maintenance-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: メンテナンス予定を保存。</figcaption>
 </figure>
 
 ## メールとパスワード再設定を設定する
 
-メール設定には **メール設定** と **パスワード再設定メールの内容** のタブがあります。タブを切り替えても入力値は保持され、アプリの表示言語を変更しても未保存のテンプレート編集は保持されます。保存操作はタブごとに行ってください。システム設定を離れると、保存前の編集が失われる場合があります。
+メール設定には **メール設定** と **パスワード再設定メールの内容** のタブがあります。タブを切り替えても入力値は保持され、アプリの表示言語を変更しても未保存のテンプレート編集は保持されます。どちらの保存ボタンも配信設定と全言語のテンプレートをまとめて保存するため、両方を確認してから保存してください。システム設定を離れると、保存前の編集が失われる場合があります。
 
 ### メール設定タブ
 
@@ -52,7 +164,7 @@ description: ユーザー、Base、認証、ファイル処理、通知、メー
 
 ### パスワード再設定メールの内容タブ
 
-**英語**、**日本語**、**中国語**を選び、**メール件名**と**メール本文**を編集して**パスワード再設定メールを保存**します。必要な言語ごとに繰り返します。各本文に正確な `{{resetUrl}}` が必要です。`{{name}}` は任意です。再設定リンクは30分で期限切れになります。言語タブごとに別のテンプレートを編集します。
+**英語**、**日本語**、**中国語**を選び、それぞれの**メール件名**と**メール本文**を確認・編集して**パスワード再設定メールを保存**します。各本文に正確な `{{resetUrl}}` が必要です。`{{name}}` は任意です。再設定リンクは30分で期限切れになります。どちらの保存ボタンも全言語分をまとめて保存します。
 
 HTML メールでは `{{resetUrl}}` が再設定ボタンとして表示されます。HTML を表示できないメールアプリ向けに、完全なリンクを含むテキスト版も送信されます。
 
@@ -61,13 +173,31 @@ HTML メールでは `{{resetUrl}}` が再設定ボタンとして表示され�
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-email-settings.png">
-    <img src="/excel-convert-docs/img/user-guide-email-settings.png" alt="注釈付きメール設定画面。番号は再設定メールの有効化、SMTP 接続情報、送信者情報、テスト送信先、再設定メッセージタブを示します。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-email-settings.png" alt="メール設定、再設定メッセージのタブと保存ボタンに番号を付けた画面。" loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-email-settings-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>英語 UI と合成設定を使用しています。画像を選ぶと拡大表示できます。1: 再設定メールを有効化、2: SMTP ホストとポート、3: 送信者情報、4: テスト送信先と送信操作、5: 言語別メッセージタブ。</figcaption>
+  <figcaption>1: メール設定タブ、2: 再設定メッセージタブ、3: メール設定を保存。接続情報は非表示です。</figcaption>
 </figure>
 
-### パスワード再設定の流れ
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-email-message.png">
+    <img src="/excel-convert-docs/img/user-guide-email-message.png" alt="保存ボタンに番号を付けたパスワード再設定メッセージ画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-email-message-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: パスワード再設定メッセージを保存。</figcaption>
+</figure>
+
+### パスワード再設定の流れ {#password-recovery}
+
+ローカルまたは併用のサインイン画面で**パスワードを忘れた場合**を選び、メールアドレスを入力して再設定リンクを依頼します。アカウントの有無にかかわらず同じ確認メッセージが表示されます。メールが届いたら30分以内にリンクを開き、新しいパスワードと確認を入力して保存します。期限切れの場合は再度リンクを依頼してください。
+
+<figure>
+  <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-password-recovery.png">
+    <img src="/excel-convert-docs/img/user-guide-password-recovery.png" alt="メール入力、リンク送信、サインイン画面に戻る操作に番号を付けた画面。" loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-password-recovery-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
+  </a>
+  <figcaption>1: メールアドレス、2: 再設定リンクを送信、3: サインイン画面に戻る。</figcaption>
+</figure>
 
 ```mermaid
 flowchart TD

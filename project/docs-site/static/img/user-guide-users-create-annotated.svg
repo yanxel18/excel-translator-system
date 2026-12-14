@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-users-create</title>
+  <desc id="description">1: Username; 2: Full name; 3: Email; 4: Base; 5: Password; 6: Save</desc>
+  <image href="user-guide-users-create.png" width="1600" height="1000" />
+  <rect data-number="1" x="598" y="339" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="598" y="416" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="3" x="598" y="492" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="4" x="598" y="569" width="404" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="5" x="599" y="647" width="402" height="30" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="6" x="878" y="698" width="124" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="578" cy="319" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="325" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="578" cy="396" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="402" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <g><circle cx="578" cy="472" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="478" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">3</text></g>
+  <g><circle cx="578" cy="549" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="578" y="555" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">4</text></g>
+  <g><circle cx="579" cy="627" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="579" y="633" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">5</text></g>
+  <g><circle cx="1022" cy="678" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1022" y="684" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">6</text></g>
+</svg>

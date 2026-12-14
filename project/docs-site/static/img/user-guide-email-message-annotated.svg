@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-email-message</title>
+  <desc id="description">1: Save password reset message</desc>
+  <image href="user-guide-email-message.png" width="1600" height="1000" />
+  <rect data-number="1" x="1277" y="823" width="268" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="1257" cy="803" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1257" y="809" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+</svg>

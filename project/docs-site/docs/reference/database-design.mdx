@@ -4,13 +4,24 @@ title: Database architecture and table designs
 
 # Database architecture and table designs
 
-This reference describes the PostgreSQL schema in `project/apps/api/prisma/schema.prisma` and the additional SQL in `project/apps/api/prisma/migrations/`. The schema contains 21 application models. Prisma also maintains its own `_prisma_migrations` table. Apply migrations through the normal deployment process; do not edit an applied migration to change a constraint.
+This reference describes the PostgreSQL schema in `project/apps/api/prisma/schema.prisma` and the additional SQL in `project/apps/api/prisma/migrations/`. The schema contains 21 application models. Prisma also maintains its own `_prisma_migrations` table. Apply ordered migrations before serving traffic; do not edit applied migrations or manually change migration history to make an upgrade appear successful.
 
 ## Database architecture
 
-PostgreSQL stores identities, configuration, upload and translation state, vocabulary, audit events, notifications, and changelog entries. Workbooks themselves are stored as files; jobs contain their paths and metadata. Database backups therefore need a coordinated file-storage backup and the keys needed to read encrypted settings. Review and test restore procedures before relying on them.
+PostgreSQL stores identities, configuration, upload and translation state, vocabulary, audit events, notifications, and application changelog entries. Workbooks themselves are stored as files; jobs contain their paths and metadata. Database backups therefore need a coordinated file-storage backup and the keys needed to read encrypted settings. Protect snapshots and audit data, which can contain account or Base information, and test restores before relying on them.
 
 The API accesses PostgreSQL through Prisma, and the ordered Prisma/SQL migrations manage schema changes and migration history. The [system architecture](./architecture.mdx) illustrates the service and storage boundaries. Database checks, unique and partial indexes, foreign keys, and triggers add safeguards beyond Prisma's model definitions. Some tables use a `default` identifier as a configuration singleton; this is enforced by a database check for some tables, while other settings rely on application behavior.
+
+## Map the records to a manufacturing workflow
+
+| Workflow stage | Stored records | What the record does **not** prove |
+|---|---|---|
+| Factory or team access | `Base`, `User`, `UserIdentity`, `AccessPolicy` | Base association governs vocabulary visibility; it is not cross-user access to a factory's workbooks. |
+| Transfer of an engineering workbook | `UploadSession`, `UploadStorageBudget` | A received chunk or completed session is not an approved translated document. |
+| Translation and terminology | `TranslationJob`, `JobSheet`, `VocabularyGroup`, `VocabularyEntry` | Selected sheets and a terminology group do not validate BOM quantities, part identifiers, or revision control. |
+| Result and operational evidence | `Notification`, `ManagementAudit`, `ArtifactCleanup` | A notification is not a production release; the application changelog records software updates, not engineering change orders. |
+
+`TranslationJob.ownerId` determines who may retrieve a workbook. Its optional snapshot fields (`snapshotUsername`, GID, Base ID/code, and capture time) describe the account **at upload time**, not its current permissions. A null historical snapshot or digest must stay unknown rather than being inferred from the current user or file name. `UploadSession.completionJobId` supports replay of a completion result but has no foreign-key relationship to a job: do not infer referential integrity from its name.
 
 ## Entity relationship diagram
 
@@ -72,9 +83,9 @@ The key and index notes summarize important rules rather than every index or def
 | `ArtifactCleanup` | `String`: `jobId`, `ownerId`, `sourcePath`; `String?`: `outputPath`, `lastError`; `Timestamptz`: `createdAt`; `Int`: `attempts` | `jobId` is the primary key but is not a foreign key. Cleanup attempts and creation time are indexed. |
 | `MaintenanceSchedule` | `String`: `id`; `Boolean`: `enabled`; `Timestamptz?`: `startsAt`, `endsAt` | Primary key `id`; database restricts `id` to `default` and requires a valid start/end pair when a window is configured. |
 
-The database checks upload metadata for `.xlsx` files up to 200 MiB, 1 MiB chunks, valid chunk hashes, and a 24-hour expiry. The shared reservation budget is 1 GiB; application settings or other validation can impose tighter limits. These are configuration and integrity limits, not a guarantee of successful translation at the maximum size.
+The database checks upload metadata for `.xlsx` files up to 200 MiB, 1 MiB chunks, valid chunk hashes, and a 24-hour expiry. The shared reservation budget is 1 GiB; application settings or other validation can impose tighter limits. The current administrator setting is 1–200 MiB and concurrency is 1–5 jobs. These are configuration and integrity limits, not a guarantee of successful translation or preview at maximum size.
 
-Triggers protect captured upload identity, recorded source hashes, and stored artifact names from modification. Processing jobs cannot be deleted; deleting a job records an artifact-cleanup receipt. These safeguards and their exact conditions are defined in the migrations.
+Triggers protect captured upload identity, recorded source hashes, and stored artifact names from modification. Processing jobs cannot be deleted; deleting a job records an artifact-cleanup receipt **without** a job foreign key so failures can be retried after history deletion. A deleted history row therefore does not prove that its files have already been unlinked. These safeguards and their exact conditions are defined in the migrations; see [Workbook file handling](./file-handling) for the operator-facing process.
 
 ### Vocabulary, audit, notifications, and history
 

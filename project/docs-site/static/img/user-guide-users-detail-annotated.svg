@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-users-detail</title>
+  <desc id="description">1: Username; 2: Access level; 3: Save changes</desc>
+  <image href="user-guide-users-detail.png" width="1600" height="1000" />
+  <rect data-number="1" x="287" y="362" width="407" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="287" y="611" width="834" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="3" x="968" y="758" width="153" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="267" cy="342" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="267" y="348" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="267" cy="591" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="267" y="597" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <g><circle cx="948" cy="738" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="948" y="744" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">3</text></g>
+</svg>

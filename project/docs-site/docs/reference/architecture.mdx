@@ -1,47 +1,71 @@
 ---
 title: Architecture and processing flow
-description: Main application modules and workbook translation flow.
+description: Service boundaries, translation lifecycle, and engineering-workbook limitations.
 ---
 
 # Architecture and processing flow
 
-The application uses a React/Vite web client, a NestJS API, PostgreSQL through Prisma, local workbook storage under `DATA_DIR`, and Ollama for translation. An optional ibisOffice service provides browser workbook preview. The API handles authentication, authorization, uploads, job orchestration, text extraction, translation, history, notifications, vocabulary, and system settings.
+Excel Translator processes `.xlsx` workbooks used in multilingual manufacturing work, such as a parts list or a production instruction sheet. It translates supported text in selected worksheets; it does **not** understand a bill of materials (BOM) as structured product data, approve an engineering revision, or certify technical terminology. The submitting team remains responsible for checking part numbers, dimensions, formulas, and safety-critical wording against the approved source.
+
+The React/Vite client provides the workspace and translation history. The NestJS API owns authentication, access checks, workbook validation, background jobs, vocabulary, and downloads. Prisma persists application state in PostgreSQL; original and translated workbooks remain on private disk under `DATA_DIR`. Ollama or an OpenAI-compatible server such as Basalt is an external translation dependency. ibisOffice is an optional browser preview, not the storage system or an alternative authorization path.
 
 ```mermaid
 flowchart LR
-  Browser[React and Vite web app] -->|JWT-protected HTTP| API[NestJS API]
-  API --> DB[(PostgreSQL via Prisma)]
-  API --> Files[(Private DATA_DIR files)]
-  API --> Extract[Workbook validation and text extraction]
-  Extract --> Translate[Ollama translation service]
-  Translate --> Output[Translated workbook writer]
-  Browser -. optional preview .-> Preview[ibisOffice preview service]
-  API --> Notify[Notifications and job status]
+  Browser[React and Vite client] -->|Authenticated requests| API[NestJS API]
+  API <--> DB[(PostgreSQL and Prisma)]
+  API <--> Files[(Private DATA_DIR workbooks)]
+  API --> OOXML[Workbook validation, extraction and patching]
+  OOXML --> Model[Configured external model]
+  Model --> OOXML
+  Browser -. Optional read-only viewer .-> Preview[ibisOffice Web]
+  API --> Status[Owner-scoped status and notifications]
 ```
+
+## Responsibility by layer
+
+| Layer | Responsibility | Boundary to preserve |
+|---|---|---|
+| Web client | Select file, worksheets, language pair, and an eligible vocabulary group; poll for progress and request results. | Navigation and buttons reflect permissions but are not the authorization boundary. |
+| API upload and job services | Validate `.xlsx` packages, hold upload reservations, create owner-scoped records, admit and recover jobs. | Submitted filenames are metadata; generated job IDs determine disk paths. |
+| PostgreSQL | Persist identity, Base assignments, role policy, upload sessions, jobs, vocabulary, notifications, audit records, and artifact-cleanup receipts. | A database backup alone does not include workbooks. |
+| OOXML and model adapter | Extract text from selected sheets, send bounded batches to the configured model server, patch and validate the output. | A model response must contain the expected text IDs; not every Excel construct is translated. |
+| Optional preview | Render an authorized workbook in a browser with ibisOffice Web. | The API authorizes the bytes; the preview service receives neither the application bearer token nor direct access to `DATA_DIR`. |
 
 ## Translation lifecycle
 
 ```mermaid
 sequenceDiagram
-  actor U as User
+  actor U as Engineer or operator
   participant W as Web client
-  participant A as API
+  participant A as NestJS API
   participant D as PostgreSQL
-  participant F as File storage
-  participant O as Ollama
-  U->>W: Select workbook, sheets, and languages
-  W->>A: Upload workbook with authenticated request
-  A->>A: Validate workbook and processing limits
-  A->>F: Store source using generated job identifier
-  A->>D: Create owner-scoped job
-  A-->>W: Return job ID
-  A->>F: Extract selected workbook text
-  A->>O: Translate text batches
-  O-->>A: Return translations
-  A->>F: Write translated workbook
-  A->>D: Save status and usage estimates
-  W->>A: Poll owner-scoped job status
-  A-->>W: Return progress and completion
+  participant F as DATA_DIR
+  participant O as Model server
+  U->>W: Choose XLSX workbook
+  W->>A: Create authenticated upload session
+  A->>D: Reserve owner-scoped upload capacity
+  loop Ordered chunks
+    W->>A: Send chunk and hash
+    A->>F: Write private session bytes
+    A->>D: Record acknowledged progress
+  end
+  A->>A: Validate assembled workbook
+  A->>F: Promote source to generated job path
+  A->>D: Create pending job and complete session
+  W->>A: Save sheets, languages and optional vocabulary, then start job
+  A->>D: Check access and processing capacity
+  A->>F: Read and verify the source, then extract selected text
+  A->>O: Send bounded translation batches
+  O-->>A: Return ID-matched translations
+  A->>F: Patch, validate and publish translated XLSX
+  A->>D: Record completion and usage estimates
+  W->>A: Poll owner-scoped status and download
 ```
 
-For the ERD, constraints, and table designs see [database architecture](./database-design.mdx). The [bill of materials](./bill-of-materials.mdx) lists software and infrastructure components. For configuration and service startup see the root README and `project/docs/DEPLOYMENT.md`. The system audit and complete module documentation remain in progress.
+The session is an upload state, not a translation result. The legacy multipart endpoint also creates jobs, but an unknown completion response is **not** safe to retry automatically: check history first. A pending job can select different source and target languages from English, Japanese, and Chinese. A compatible vocabulary group may protect matching terms with markers during model translation; an invalid or missing marker causes that batch to fail rather than silently accepting a changed technical term. A start or retry at the configured global concurrency limit returns a conflict rather than silently queueing. Processing, completed, failed, and cancelled jobs are persisted. On API startup, an interrupted processing job is marked failed so its owner can retry; only one API instance may hold the PostgreSQL processing lock.
+
+## Workbook interpretation and review
+
+The extractor handles shared strings, inline strings, string-valued cells, and drawing text on selected worksheets. It does not translate the entire Office package indiscriminately. The writer preserves formula expressions and requests recalculation when the workbook opens; it refreshes cached values for supported simple direct-reference formulas, but does not calculate arbitrary formulas. Rich text and drawing geometry have additional preservation and sizing limits. Validate translated manufacturing workbooks in the spreadsheet application used by the business before release, particularly BOM identifiers and engineering annotations. See [Workbook output](../user-guide/workbook-output) for the visible result and [Workbook file handling](./file-handling) for storage and integrity limits.
+
+For relationships and constraints see [Database architecture](./database-design); [Software and infrastructure bill of materials](./bill-of-materials) inventories platform dependencies, **not** the contents of a product BOM. [Access control](./access-control) covers roles and Base vocabulary scope; [Local development and deployment](./development-and-deployment) covers service routes. These pages describe implementation boundaries, not a full security or release certification.

@@ -1,38 +1,44 @@
 ---
 title: Workbook file handling
-description: Current upload validation, storage, ownership, deletion, and recovery boundaries.
+description: XLSX validation, temporary storage, owner checks, artifact cleanup, and recovery.
 ---
 
 # Workbook file handling
 
-This reference describes implemented file handling and identifies the remaining verification and retention work. It is not a complete security audit.
+This reference covers the custody of source and translated `.xlsx` files, including engineering specifications and manufacturing BOM spreadsheets. It describes current controls, not a certified document-management system or a complete security audit. An uploaded BOM remains a workbook: the application does not validate item numbers, revisions, quantities, or approval status.
 
 ## Upload path and metadata
 
-The authenticated API validates an uploaded workbook and associates the resulting translation job with its owner. Current job records include the submitted filename as display metadata, byte size, MIME type, source/output storage paths, status, selected languages and sheets, usage estimates, and timestamps. Upload-session records also keep owner and client-intent metadata, declared bytes, ordered chunk hashes, progress, status, expiry, and a stable completion identifier. The session lifecycle is not the same as a completed translation job; not every stage is implemented as exactly-once completion or browser resume.
+The authenticated upload-session API creates an owner-scoped intent before receiving the file. The browser retains a local workbook copy in IndexedDB for recovery, calculates ordered SHA-256 chunk hashes, and reconciles confirmed server progress when resuming. Browser storage can be unavailable, cleared, or evicted; do not treat it as the only copy of a controlled manufacturing document. A session expires after 24 hours and is **not** a completed translation job. Complete end-to-end replay, interruption, and exactly-once guarantees still require verification.
 
-Submitted filenames are untrusted metadata. Server-generated identifiers select storage locations below the API's `DATA_DIR`; a client filename must never become a path component. Physical file access goes through API services rather than a public static file route.
+The API receives 1 MiB chunks (the last may be shorter), checks their declared hashes, assembles and validates the `.xlsx` package, and then creates a pending job. Session creation limits each owner to one unfinished or still-reserved upload; the shared temporary reservation budget is 1 GiB. If the administrator reduces the upload limit during an unfinished transfer, further progress can be rejected. The alternative legacy multipart route is also available, but its uncertain completion response must not be retried automatically.
+
+The administrator can set the workbook limit to 1–200 MB (measured as MiB by the API); nginx's supplied multipart route accepts the 200 MiB workbook plus overhead. ZIP inspection rejects unsafe package entries and bounds their total uncompressed size to 250 MiB. This is a validation ceiling, **not** proof that a workbook of the maximum size can be translated or previewed on every device. Job records contain filename metadata, byte count, source/output paths, status, sheets and languages, usage estimates, and timestamps. Do not equate estimated tokens with model billing.
+
+Submitted filenames are untrusted display metadata. Server-generated job identifiers and fixed artifact roles select storage locations under the API's private `DATA_DIR`; a client filename does not select a filesystem path. Physical workbook access goes through authenticated API services, not a public static-file route.
 
 ## Access and deletion
 
-Authenticated ownership checks apply to history, preview, download, and delete operations. An administrator's role does not grant access to another user's workbook artifacts. History deletion removes the job record and schedules its source and translated files for cleanup; failed cleanup is retried. Download a needed result first. Do not manually remove storage files while jobs or upload sessions still refer to them.
+Authenticated ownership checks apply to history, preview, original/translated download, and deletion. An administrator's role does not grant access to another user's workbook artifacts. The optional ibisOffice viewer receives bytes obtained through the owner-checked API, not an application bearer token. A separate bounded table-preview API exists, but the current history dialog uses ibisOffice and reports an error if that service is unavailable. Preview is not an approval or a substitute for checking the output in the spreadsheet application used for production.
+
+History deletion is blocked while a job is processing. Otherwise the API removes the history row, records a durable `ArtifactCleanup` receipt, then attempts to unlink the source and output. A failed unlink can leave the row deleted **while file cleanup remains pending**. Startup and five-minute sweeps retry up to 25 receipts per sweep; files from an older or different storage layout remain queued for operator review rather than being removed from an unverified path. Download any result you need to retain **before** deleting history. No automatic retention duration for completed jobs is established here.
 
 The upload pipeline validates size and workbook/archive structure, restricts storage names, and applies admission and cleanup controls. Validation includes archive/package checks, but the broader upload, processing, preview, storage, dependency, and recovery audit is still open. Treat these controls as implementation facts, not a certification that all attack paths have passed review.
 
 ## Operational handling and recovery
 
-- Keep `DATA_DIR` on private storage with access limited to the API service account. Never serve it directly from the web server.
+- Keep `DATA_DIR` on private storage with access limited to the API service account. Never serve it directly from the web server. Review browser-storage policy for shared workstations because upload recovery retains a local workbook copy.
 - Back up the database and workbook storage under a coordinated retention policy. A database-only backup can leave job rows without artifacts; a storage-only backup can leave unreferenced files.
 - Preserve the original workbook and exact translated output when investigating Excel repair warnings. Keep the Excel version and repair log with the report.
 - For a missing preview or download, first verify the owner account, job status, and API health. Do not bypass owner checks to recover a file.
-- A failed or interrupted upload can leave a session requiring cleanup. Current cleanup is bounded and may retain reservation accounting when it cannot safely remove files. Inspect service logs and session status; do not manually clear the reservation or delete an unfamiliar directory.
+- A failed or interrupted upload can leave a session requiring cleanup. Current cleanup is bounded and may retain reservation accounting when it cannot safely remove files. Inspect owner-scoped session status and service logs; do not manually clear the reservation or delete an unfamiliar directory.
 - Legacy multipart uploads are not safe to retry automatically after a client receives an unknown completion response. Check history before retrying to avoid duplicate jobs.
 
 ## Upload snapshots and artifact names
 
-New uploads capture the user's username and GID, Base ID and code, and UTC capture time, plus a server-computed SHA-256 of the source workbook. Older records can have unknown values. Database protections prevent captured snapshots, hashes, and stored artifact names from being changed. These snapshots are historical metadata, not authorization: access uses the current owner. The owner-scoped job API returns the metadata, but the history page does not display it.
+New uploads capture the uploader's username and GID, Base ID and code, and UTC capture time, plus a server-computed **whole-file** SHA-256 of the source workbook; chunk hashes are separate transfer checks. Older records can have unknown values. Database protections prevent captured snapshots, hashes, and stored artifact names from being changed. The snapshot is historical evidence, **not** current identity or authorization: access still uses the job's current owner ID. The owner-scoped job API returns this metadata, but the history page does not display it.
 
-Translation checks a recorded source digest before processing; downloads do not yet recheck it. Stored artifact names include a sanitized filename stem, timestamp, job ID, and original/translated role. The app instead gives translated downloads the shorter language-dependent name described in [Translation history](../user-guide/translation-history); original downloads retain their server name. A retention lifecycle and complete integrity, cleanup, and recovery verification remain open.
+Processing checks a recorded source digest before translating; older jobs without one retain legacy behavior, and downloads do **not** recheck digests. Stored artifact names include a sanitized filename stem, UTC time, job ID, and original/translated role. The web app gives translated downloads a shorter suffix based on **UI language**, not the target language, as described in [Translation history](../user-guide/translation-history); original downloads retain their server-generated name. A documented retention policy and complete integrity, deletion, recovery, and deployment audits remain open.
 
 ```mermaid
 flowchart TD
@@ -43,9 +49,12 @@ flowchart TD
   E --> F[Extract selected text and translate]
   F --> G[Write and validate translated workbook]
   G --> H[Owner-scoped history, preview, and download]
-  H --> I{User deletes history?}
-  I -->|Yes, after confirmation| J[Remove job and both workbook artifacts]
-  I -->|No| K[Retain according to configured storage operations]
+  H --> I{Owner deletes a non-processing job?}
+  I -->|Yes| J[Remove history row and persist cleanup receipt]
+  J --> L{Unlink source and output succeeded?}
+  L -->|No| M[Retain receipt for retry or operator review]
+  L -->|Yes| N[Clear receipt]
+  I -->|No| K[Retain until authorized deletion or approved retention operation]
 ```
 
 ## Security properties to preserve
@@ -56,4 +65,4 @@ flowchart TD
 - Keep workbook contents and credentials out of logs.
 - Retain reservation accounting until temporary-file cleanup is confirmed; report cleanup failures for operator review.
 
-See [Access control](./access-control) for the current role and ownership rules.
+See [Access control](./access-control) for role and ownership rules, [Database architecture](./database-design) for receipt/session tables, and `project/docs/ARTIFACT-CLEANUP.md` for operator recovery boundaries.

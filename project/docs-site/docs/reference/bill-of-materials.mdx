@@ -4,7 +4,7 @@ title: Software and infrastructure bill of materials
 
 # Software and infrastructure bill of materials
 
-This is a human-readable inventory of the checked-in configuration and direct dependencies, captured on 2026-12-06. It is not a complete machine-readable SBOM, a vulnerability assessment, or a license-compliance determination. The four `package-lock.json` files are authoritative for exact package versions, integrity data, and transitive dependencies; image tags, external services, and model versions may change independently.
+This is the **software and infrastructure** bill of materials, not a customer's manufacturing product BOM or an ERP parts master. It inventories the checked-in configuration and direct dependencies, rechecked against the four manifests and lockfiles on 2026-12-14. It is not a complete machine-readable SBOM, vulnerability assessment, or license-compliance determination. The four `package-lock.json` files provide the locked package versions, integrity data, and transitive dependencies; image tags, external services, and model versions can change independently.
 
 ## Infrastructure and services
 
@@ -15,14 +15,16 @@ This is a human-readable inventory of the checked-in configuration and direct de
 | API | Built from `project/apps/api/Dockerfile` | NestJS application on port 3000; Compose applies Prisma migrations before startup. Workbook data is stored in the `api-data` volume in Compose. |
 | Web | Built with Node.js and served by `nginx:1.29-alpine` in Compose | React/Vite client on host port 5173 by default. Native development uses the Vite server instead. |
 | Documentation | Docusaurus 3.10.2; separate native server | English and Japanese guides are built and served separately from the native application stack, normally on loopback port 3001 and proxied through Vite. |
-| Translation | External Ollama instance and configurable model | The Compose default points to `host.docker.internal:11434` and uses `gemma4:latest`; neither the Ollama service nor the model is supplied by Compose. Version, model availability, and hardware requirements depend on the operator's installation. |
+| Translation | External Ollama or OpenAI-compatible server and configurable model | The Compose default points to Ollama at `host.docker.internal:11434` and uses `gemma4:latest`; neither the service nor the model is supplied by Compose. Version, model availability, and hardware requirements depend on the operator's installation. |
 | Workbook preview | ibisOffice Web 0.8.6, served by `nginx:1.29-alpine` | Optional Compose `preview` or `tailscale` profile. The release archive and SHA-256 are pinned in `deployment/ibis-preview/Dockerfile`. Preview requires a WebGPU-capable browser and HTTPS or localhost. |
 | Private remote access | `tailscale/tailscale:stable` | Optional Compose `tailscale` profile with the `tailscale-state` volume. Keep previews private to an authenticated tailnet; do not enable public exposure without approval. The image tag is not pinned to a digest. |
 | External identity and email | Operator-configured Keycloak/OIDC and SMTP services | Optional integrations; they are not provisioned by this Compose file. |
 
 Compose binds the published application, API, database, and optional preview ports to loopback by default. The native development command is `npm run dev`; `npm run docs:dev` starts the separately built documentation server. See [local development and deployment](./development-and-deployment.mdx) for routes and setup. Do not remove persistent volumes as a routine restart or recovery step.
 
-CPU, memory, GPU, and storage capacities have not been benchmarked or certified for this deployment. Size them using representative workbooks and the chosen model; maximum upload configuration is not a tested hardware sizing requirement.
+Before using this inventory for procurement or a plant IT rollout, distinguish **locked source dependencies** from **operator-supplied runtime dependencies**. Ollama and its model, Keycloak, SMTP, PostgreSQL runtime storage, and the optional preview browser environment need separate version, availability, access, and recovery decisions. Compose image tags such as `stable` and `16-alpine` are not immutable digests; review resolved images and upstream security notices for each deployment. Keep the application, PostgreSQL data, and workbook artifacts on coordinated backup schedules.
+
+CPU, memory, GPU, and storage capacities have not been benchmarked or certified for this deployment. Size them using representative engineering workbooks and the chosen model; the configured 1–200 MiB upload range is an API limit, **not** a tested capacity or approval for processing a product BOM of that size. The separate 1 GiB temporary upload reservation budget also needs storage headroom.
 
 ## Direct software dependencies
 
@@ -90,6 +92,6 @@ CPU, memory, GPU, and storage capacities have not been benchmarked or certified 
 | `docs` | `@types/react` | `19.3.3` | Development | `MIT` |
 | `docs` | `typescript` | `6.0.3` | Development | `Apache-2.0` |
 
-The SheetJS `xlsx` package is obtained from the upstream tarball specified in the API manifest, not from an unversioned package reference. ibisOffice is dual-licensed under AGPL-3.0-only or a commercial license; retain its distributed license and notices, and review the upstream terms for the intended deployment. Container base images and external services have their own licensing and update policies.
+The SheetJS `xlsx` package is obtained from the upstream tarball specified in the API manifest, not from an unversioned package reference. ibisOffice is dual-licensed under AGPL-3.0-only or a commercial license; retain its distributed license and notices, and review the upstream terms for the intended deployment. Container base images and external services have their own licensing and update policies. A lockfile license field does not replace checking those terms with the organization's procurement and legal teams.
 
-For table-level data design see [database architecture and table designs](./database-design.mdx).
+For table-level data design, including why workbook rows are not structured BOM items, see [database architecture and table designs](./database-design). For the upload and processing limits imposed by those dependencies see [workbook file handling](./file-handling).

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
+  <title id="title">user-guide-history-preview</title>
+  <desc id="description">1: Preview version; 2: Maximize preview</desc>
+  <image href="user-guide-history-preview.png" width="1600" height="1000" />
+  <rect data-number="1" x="743" y="126" width="146" height="32" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="909" y="127" width="30" height="30" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="723" cy="106" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="723" y="112" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="889" cy="107" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="889" y="113" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+</svg>
