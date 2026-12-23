@@ -62,3 +62,39 @@ for (const locale of ["en", "ja"]) {
     }
   });
 }
+
+test("Mermaid diagrams keep labels visible and center within their panels", () => {
+  const docsRoot = path.join(__dirname, "..");
+  const config = fs.readFileSync(path.join(docsRoot, "docusaurus.config.ts"), "utf8");
+  const css = fs.readFileSync(path.join(docsRoot, "src", "css", "custom.css"), "utf8");
+
+  assert.match(config, /nodeSpacing:\s*70/);
+  assert.match(config, /rankSpacing:\s*65/);
+  assert.match(config, /wrappingWidth:\s*180/);
+  assert.match(css, /\.docusaurus-mermaid-container\s*> svg\s*{[\s\S]*?margin-inline:\s*auto;/);
+  assert.match(css, /\.docusaurus-mermaid-container\s+:is\(\.nodeLabel,\s*\.edgeLabel\)\s+p\s*{[\s\S]*?margin:\s*0;/);
+});
+
+test("history preview documentation waits for a live synthetic workbook", () => {
+  const docsRoot = path.join(__dirname, "..");
+  const capture = fs.readFileSync(
+    path.join(docsRoot, "scripts", "capture-system-screenshots.cjs"),
+    "utf8",
+  );
+  const english = fs.readFileSync(
+    path.join(docsRoot, "docs", "user-guide", "translation-history.mdx"),
+    "utf8",
+  );
+  const japanese = fs.readFileSync(
+    path.join(docsRoot, "i18n", "ja", "docusaurus-plugin-content-docs", "current", "user-guide", "translation-history.mdx"),
+    "utf8",
+  );
+
+  assert.match(capture, /frameLocator\("iframe"\)/);
+  assert.match(capture, /previewFrame\.locator\("canvas"\)/);
+  assert.match(capture, /demoRow/);
+  assert.match(english, /synthetic quality-inspection data/i);
+  assert.match(japanese, /合成の品質検査データ/);
+  assert.doesNotMatch(english, /Workbook contents are obscured/);
+  assert.doesNotMatch(japanese, /ブックの内容は非表示/);
+});

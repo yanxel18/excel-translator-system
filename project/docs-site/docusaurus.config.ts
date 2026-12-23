@@ -46,7 +46,18 @@ const config: Config = {
     },
     mermaid: {
       theme: {light: 'forest', dark: 'dark'},
-      options: {fontFamily: 'Poppins, "Noto Sans JP", "Yu Gothic", system-ui, sans-serif'},
+      options: {
+        fontFamily: 'Poppins, "Noto Sans JP", "Yu Gothic", system-ui, sans-serif',
+        flowchart: {
+          htmlLabels: true,
+          useMaxWidth: true,
+          diagramPadding: 24,
+          nodeSpacing: 70,
+          rankSpacing: 65,
+          padding: 18,
+          wrappingWidth: 180,
+        },
+      },
     },
     footer: {
       style: 'light',

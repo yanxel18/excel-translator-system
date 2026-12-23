@@ -211,9 +211,21 @@ async function main() {
     ], filenameMasks());
 
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-      ["検査工程", "寸法検査"], ["部品番号", "DEMO-001"],
-    ]), "Quality check");
+    const qualitySheet = XLSX.utils.aoa_to_sheet([
+      ["Quality inspection log", "", "", "", ""],
+      ["Part number", "Operation", "Nominal", "Actual", "Result"],
+      ["DEMO-001", "Length", 120.0, 120.1, "Pass"],
+      ["DEMO-002", "Width", 45.0, 45.0, "Pass"],
+      ["DEMO-003", "Thickness", 3.5, 3.6, "Review"],
+      ["DEMO-004", "Hole position", 8.0, 8.0, "Pass"],
+      ["DEMO-005", "Surface", "Smooth", "Smooth", "Pass"],
+    ]);
+    qualitySheet["!cols"] = [
+      { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+    ];
+    qualitySheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+    qualitySheet["!autofilter"] = { ref: "A2:E7" };
+    XLSX.utils.book_append_sheet(workbook, qualitySheet, "Quality check");
     XLSX.writeFile(workbook, demoFile);
     await page.locator('input[type="file"]').setInputFiles(demoFile);
     await capture("user-guide-workspace-file", [
@@ -281,12 +293,29 @@ async function main() {
       ["Delete", deleteDialog.getByRole("button", { name: "Delete" })],
     ]);
     await deleteDialog.getByRole("button", { name: "Cancel" }).click();
-    await row.getByRole("button", { name: /^Preview source/ }).click();
+    await page.reload();
+    await page.getByRole("heading", { name: "Translation history" }).first().waitFor();
+    await page.locator("main tbody tr").first().waitFor();
+    const demoRow = page.locator("main tbody tr").filter({
+      hasText: path.basename(demoFile),
+    }).first();
+    await demoRow.waitFor({ state: "visible" });
+    await demoRow.getByRole("button", { name: /^Preview source/ }).click();
     const previewDialog = page.getByRole("dialog");
+    const previewFrame = previewDialog.frameLocator("iframe");
+    await previewDialog.getByText("Loading spreadsheet editor...").waitFor({
+      state: "hidden",
+      timeout: 120000,
+    });
+    await previewFrame.locator("canvas").first().waitFor({
+      state: "visible",
+      timeout: 120000,
+    });
+    await page.waitForTimeout(1500);
     await capture("user-guide-history-preview", [
       ["Preview version", previewDialog.getByRole("textbox", { name: "Preview version" })],
       ["Maximize preview", previewDialog.getByRole("button", { name: "Maximize preview" })],
-    ], [previewDialog.locator("iframe"), previewDialog.locator("canvas")]);
+    ]);
     await previewDialog.locator(".mantine-Modal-close").click();
     await previewDialog.waitFor({ state: "hidden" });
 
