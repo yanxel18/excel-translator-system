@@ -16,4 +16,10 @@ export const NotificationsApi = {
       { method: "PATCH" },
       token,
     ),
+  deleteNotification: (id: string, token: string) =>
+    request<{ ok: boolean }>(
+      `/notifications/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+      token,
+    ),
 };

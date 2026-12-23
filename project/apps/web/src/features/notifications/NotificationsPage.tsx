@@ -1,38 +1,24 @@
-import { useEffect, useState } from "react";
-import { Button, Group, Pagination, Paper, Stack, Text } from "@mantine/core";
+import { useEffect } from "react";
+import { Button, Group, Paper, Stack, Text } from "@mantine/core";
 import { useLocale } from "../shared/LocaleProvider";
 import { useNotificationFeed } from "./useNotificationFeed";
-import NotificationFeed from "./NotificationFeed";
+import NotificationCenter from "./NotificationCenter";
 export default function NotificationsPage({
   token,
   selectedId,
+  unreadCount,
 }: {
   token: string;
   selectedId?: string;
+  unreadCount: number;
 }) {
   const { t } = useLocale();
   const feed = useNotificationFeed(token);
   const found = feed.items.some((item) => item.id === selectedId);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-  const pageCount = Math.ceil(feed.items.length / pageSize);
-  const visibleItems = feed.items.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => {
     if (selectedId && !found && feed.cursor && !feed.loading && !feed.error)
       void feed.load(feed.cursor);
   }, [selectedId, found, feed.cursor, feed.loading, feed.error, feed.load]);
-  useEffect(() => {
-    if (selectedId && found)
-      setPage(
-        Math.floor(
-          feed.items.findIndex((item) => item.id === selectedId) / pageSize,
-        ) + 1,
-      );
-  }, [selectedId, found, feed.items]);
-  useEffect(() => {
-    if (page > pageCount && feed.cursor && !feed.loading && !feed.error)
-      void feed.load(feed.cursor);
-  }, [page, pageCount, feed.cursor, feed.loading, feed.error, feed.load]);
   return (
     <Stack gap="md" className="notifications-page">
       <Group justify="space-between">
@@ -48,7 +34,6 @@ export default function NotificationsPage({
           variant="default"
           size="xs"
           onClick={() => {
-            setPage(1);
             void feed.load();
           }}
           loading={feed.loading}
@@ -62,15 +47,10 @@ export default function NotificationsPage({
         className="notifications-page-card"
       >
         <Stack gap="md">
-          <NotificationFeed
-            {...feed}
-            items={visibleItems}
-            loadOnScroll={false}
-            showLoadOlder={false}
+          <NotificationCenter
+            feed={feed}
+            unreadCount={unreadCount}
             selectedId={selectedId}
-            onLoad={() => {
-              void feed.load(feed.cursor ?? undefined);
-            }}
             onSelect={(item) => {
               if (!item.isRead) void feed.markRead(item.id);
             }}
@@ -84,17 +64,6 @@ export default function NotificationsPage({
                 {t("Notification is no longer available.")}
               </Text>
             )}
-          {feed.total > pageSize && (
-            <Group justify="center">
-              <Pagination
-                aria-label={t("Notification pages")}
-                value={page}
-                onChange={setPage}
-                total={Math.ceil(feed.total / pageSize)}
-                disabled={feed.loading}
-              />
-            </Group>
-          )}
         </Stack>
       </Paper>
     </Stack>

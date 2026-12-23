@@ -9,10 +9,10 @@ When **Read notices and notifications** is enabled for your role, the header bel
 
 <figure>
   <a className="annotated-screenshot" href="/excel-convert-docs/img/user-guide-notifications.png">
-    <img src="/excel-convert-docs/img/user-guide-notifications.png" alt="Annotated Notifications page. Numbers identify Refresh and an unread notification card showing its title, message, time, and New status." loading="lazy" />
+    <img src="/excel-convert-docs/img/user-guide-notifications.png" alt="Annotated Notifications page with search, status and grouping controls, bulk actions, compact notification cards, and per-card deletion." loading="lazy" />
     <img src="/excel-convert-docs/img/user-guide-notifications-annotated.svg" alt="" aria-hidden="true" loading="lazy" />
   </a>
-  <figcaption>English interface with a synthetic completed-job notification. Select the image to view it at full size. 1: refresh; 2: notification card.</figcaption>
+  <figcaption>English interface with synthetic notifications. Select the image to view it at full size. 1: search; 2: status filter; 3: grouping; 4: mark all read; 5: delete shown; 6: delete that card.</figcaption>
 </figure>
 
 ## Use the bell preview
@@ -27,11 +27,13 @@ The preview shows the unread count and recent cards grouped by day. Choose **All
   <figcaption>1: mark all as read; 2: view all notifications. Messages use examples.</figcaption>
 </figure>
 
-## Read and refresh updates
+## Find, organize, and update notifications
 
-The feed can include queued, started, completed, failed, interrupted, and cancelled translation events. For example, a completed BOM translation says the output is ready to download; an interruption after an API restart can be retried from the workspace. Each card shows a localized title and message, relative time, and a **New** badge while unread. Select an unread card to mark it read. A card is an event notice, not a download link.
+The feed can include queued, started, completed, failed, interrupted, and cancelled translation events. For example, a completed BOM translation says the output is ready to download; an interruption after an API restart can be retried from the workspace. Each card shows a localized title and message, severity, relative time, and unread indicator. Select an unread card to mark it read. A card is an event notice, not a download link.
 
-The page displays ten loaded notifications at a time. Use the numbered pages for older results; they load as you navigate. **Refresh** returns to the first page and reloads the feed. If a request fails, select **Retry** beside the error. An empty feed displays **No notifications yet**. If a notification opened from the bell can no longer be found, the page says it is unavailable. The screenshot shows the page's Refresh button and a card, not the bell preview or a job detail dialog.
+Use **Search notifications** to filter loaded updates by title or message. **Status filter** shows **All types**, **Info**, **Warning**, **Danger**, or **Success** with a live count for each severity. **Group by** changes the list to **Date**, **Severity**, or **Flat**. The count below the controls reports how many cards are shown and how many of those remain unread.
+
+**Mark all read** marks all of your unread notifications, including older pages not yet displayed. **Delete shown** permanently removes the cards matching the current search and severity filter. Each card also has its own delete action. **Refresh** reloads the feed from the beginning, and older notifications continue to load as you scroll. If a request fails, select **Retry** beside the error. An empty feed displays **No notifications yet**; an active filter with no results displays **No matching notifications**.
 
 ## Troubleshooting
 
@@ -46,10 +48,11 @@ flowchart TD
   A[Translation job changes state] --> B[Create owner-scoped notification]
   B --> C[Update unread-count feed]
   C --> D[User opens Notifications]
-  D --> E[Load feed in pages of ten]
-  E --> F{Unread card selected?}
-  F -->|No| G[Continue browsing or refresh]
-  F -->|Yes| H[Mark that notification as read]
-  H --> I[Refresh unread count]
-  G -->|Older results| E
+  D --> E[Search, filter, and group loaded notifications]
+  E --> F{Choose an action}
+  F -->|Select unread card| G[Mark that notification as read]
+  F -->|Delete shown| H[Remove matching owner notifications]
+  F -->|Mark all read| I[Mark all owner notifications as read]
+  G --> J[Refresh unread count]
+  I --> J
 ```

@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -38,5 +39,10 @@ export class NotificationsController {
   @Patch(":id/read") async markRead(@Req() req: Request, @Param("id") id: string) {
     await this.policies.require(this.owner(req), "notices");
     return this.service.markRead(this.owner(req), uuid(id));
+  }
+
+  @Delete(":id") async remove(@Req() req: Request, @Param("id") id: string) {
+    await this.policies.require(this.owner(req), "notices");
+    return this.service.delete(this.owner(req), uuid(id));
   }
 }

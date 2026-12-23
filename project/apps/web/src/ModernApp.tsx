@@ -527,7 +527,7 @@ export default function ModernApp() {
         />
       ) : view === "notifications" ? (
         capabilities.notices
-          ? <NotificationsPage token={token} selectedId={selectedNotificationId} />
+          ? <NotificationsPage token={token} selectedId={selectedNotificationId} unreadCount={unreadCount} />
           : <Alert color="red">{t("This capability is disabled by access policy.")}</Alert>
       ) : view === "vocabulary" ? (
         capabilities.vocabularyRead
