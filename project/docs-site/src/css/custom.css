@@ -228,6 +228,18 @@ body {
   margin-block: 1.5rem;
   overflow-x: auto;
   padding: 1rem;
+  text-align: center;
+}
+
+.docusaurus-mermaid-container > svg {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+}
+
+.docusaurus-mermaid-container :is(.nodeLabel, .edgeLabel) p {
+  margin: 0;
+  line-height: 1.35;
 }
 
 .database-erd {
