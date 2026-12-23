@@ -1,9 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title description">
   <title id="title">user-guide-notifications</title>
-  <desc id="description">1: Refresh; 2: Notification</desc>
+  <desc id="description">1: Search notifications; 2: Status filter; 3: Group by; 4: Mark all read; 5: Delete shown; 6: Delete notification</desc>
   <image href="user-guide-notifications.png" width="1600" height="1000" />
-  <rect data-number="1" x="1383" y="119" width="71" height="26" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
-  <rect data-number="2" x="401" y="226" width="1030" height="96" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
-  <g><circle cx="1363" cy="99" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1363" y="105" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
-  <g><circle cx="381" cy="206" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="381" y="212" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <rect data-number="1" x="411" y="232" width="449" height="40" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="2" x="876" y="232" width="264" height="40" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="3" x="1157" y="232" width="264" height="40" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="4" x="1169" y="310" width="125" height="26" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="5" x="1307" y="310" width="127" height="26" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <rect data-number="6" x="1397" y="424" width="28" height="28" rx="7" fill="none" stroke="#07539a" stroke-width="3" />
+  <g><circle cx="391" cy="212" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="391" y="218" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">1</text></g>
+  <g><circle cx="856" cy="212" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="856" y="218" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">2</text></g>
+  <g><circle cx="1137" cy="212" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1137" y="218" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">3</text></g>
+  <g><circle cx="1149" cy="290" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1149" y="296" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">4</text></g>
+  <g><circle cx="1287" cy="290" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1287" y="296" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">5</text></g>
+  <g><circle cx="1377" cy="404" r="15" fill="#07539a" stroke="white" stroke-width="2" /><text x="1377" y="410" fill="white" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">6</text></g>
 </svg>

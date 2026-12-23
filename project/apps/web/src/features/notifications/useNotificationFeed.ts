@@ -114,6 +114,43 @@ export function useNotificationFeed(token: string) {
       window.dispatchEvent(new Event("notifications-updated"));
     }
   };
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
+  const deleteNotifications = async (ids: string[]) => {
+    const targets = [...new Set(ids)];
+    if (!targets.length) return 0;
+    setDeletingIds(new Set(targets));
+    setError("");
+    const deleted = new Set<string>();
+    let failure: unknown;
+    for (const id of targets) {
+      try {
+        await ApiService.deleteNotification(id, token);
+        deleted.add(id);
+      } catch (reason) {
+        failure = reason;
+        break;
+      }
+    }
+    if (deleted.size) {
+      const remaining = items.filter((item) => !deleted.has(item.id));
+      setItems(remaining);
+      setTotal((value) => Math.max(0, value - deleted.size));
+      if (cursor && deleted.has(cursor)) {
+        setCursor(remaining[remaining.length - 1]?.id ?? null);
+        await load();
+      }
+      window.dispatchEvent(new Event("notifications-updated"));
+    }
+    if (failure)
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not delete notification.",
+      );
+    setDeletingIds(new Set());
+    return deleted.size;
+  };
+  const deleteNotification = (id: string) => deleteNotifications([id]);
   return {
     items,
     cursor,
@@ -124,5 +161,8 @@ export function useNotificationFeed(token: string) {
     markRead,
     markAllRead,
     markingAll,
+    deleteNotification,
+    deleteNotifications,
+    deletingIds,
   };
 }

@@ -72,4 +72,12 @@ export class NotificationsService {
     if (!result.count) throw new NotFoundException("Notification not found.");
     return { ok: true };
   }
+
+  async delete(ownerId: string, id: string) {
+    const result = await this.prisma.notification.deleteMany({
+      where: { id, userId: ownerId },
+    });
+    if (!result.count) throw new NotFoundException("Notification not found.");
+    return { ok: true };
+  }
 }

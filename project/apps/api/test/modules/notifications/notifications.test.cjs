@@ -88,6 +88,31 @@ test("unread count is scoped to the signed-in owner", async () => {
   assert.deepEqual(calls[0], { where: { userId: "user-1", isRead: false } });
 });
 
+test("delete removes only the selected owner notification and returns not found for foreign ids", async () => {
+  const deletions = [];
+  const prisma = {
+    notification: {
+      deleteMany: async (query) => {
+        deletions.push(query);
+        return { count: deletions.length === 1 ? 1 : 0 };
+      },
+    },
+  };
+  const service = new NotificationsService(prisma);
+  assert.deepEqual(
+    await service.delete("user-1", "notification-1"),
+    { ok: true },
+  );
+  await assert.rejects(
+    () => service.delete("user-1", "foreign-notification"),
+    NotFoundException,
+  );
+  assert.deepEqual(deletions, [
+    { where: { id: "notification-1", userId: "user-1" } },
+    { where: { id: "foreign-notification", userId: "user-1" } },
+  ]);
+});
+
 test("notification template metadata never exposes another owner's job filename", async () => {
   const rows = [
     { id: "own", userId: "user-1", eventKey: "job.started", job: { ownerId: "user-1", fileName: "report.xlsx" } },

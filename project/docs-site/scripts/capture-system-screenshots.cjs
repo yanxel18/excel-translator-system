@@ -456,8 +456,12 @@ async function main() {
     await page.getByRole("button", { name: "View all notifications" }).click();
     await page.getByRole("heading", { name: "Notifications" }).waitFor();
     await capture("user-guide-notifications", [
-      ["Refresh", page.getByRole("button", { name: "Refresh" })],
-      ["Notification", page.locator("main .notification-card").first()],
+      ["Search notifications", page.getByRole("searchbox", { name: "Search notifications" })],
+      ["Status filter", page.getByRole("combobox", { name: "Status filter" })],
+      ["Group by", page.getByRole("combobox", { name: "Group by" })],
+      ["Mark all read", page.getByRole("button", { name: "Mark all read" })],
+      ["Delete shown", page.getByRole("button", { name: "Delete shown" })],
+      ["Delete notification", page.locator("main .notification-delete").first()],
     ]);
     await page.getByRole("button", { name: "Account" }).click();
     await page.getByRole("menuitem", { name: "Profile" }).click();
